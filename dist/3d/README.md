@@ -22,7 +22,9 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 | File | Role |
 |---|---|
 | `data.js` | Loads `manifest.json`, `boundary.json` and cell files, and converts features to game coordinates (x = east, z = −north, metres). Has no three.js dependency. |
-| `meshes.js` | Builds one cell into merged meshes, generates the procedural textures, and builds gable and hip roofs. |
+| `meshes.js` | Builds one cell into merged meshes, generates the procedural textures, and builds gable and hip roofs, raised sidewalks and curbs. |
+| `square.js` | Hand-built Gedney / Margin square: civic buildings keyed to footprint IDs, Riley Memorial Plaza, lots, markings, lamps, parked vehicles. |
+| `sky.js` | Persistent clock, weather, sky dome, precipitation, lamp and window lighting. |
 | `main.js` | Scene, cell streaming, input (keyboard, mouse, touch joystick), 2D collision, HUD, quality presets. |
 | `vendor/` | three.js r180 (MIT), vendored so nothing loads from a CDN. |
 
@@ -114,6 +116,41 @@ Brick-coloured buildings use the brick façade; the others use clapboard. Anisot
 - **Estimated, not measured:** the weather sequence is simulated from climate odds, not a forecast or historical record. Temperatures are normals plus random variation.
 - **Debugging:** `salem3d.sky.saved.mode = "snow"`, `salem3d.sky.snow = 0.8`, `salem3d.sky.skip(6)`.
 
+## Streets and sidewalks
+
+- Sidewalks are raised 14 cm above the carriageway, with a granite curb face toward the road and a skirt down to the terrain on the outside.
+- Sidewalks are trimmed wherever they would cross another street's carriageway, so intersections stay open. The cut ends act as curb ramps.
+- GIS left and right sidewalks follow the digitised direction of each centreline. Earlier builds drew them on the opposite sides; this is fixed.
+- The player stands on the paving surface (`surfaceLift` in `main.js`): carriageway +0.24 m, sidewalk +0.38 m, plaza and lot paving at their own heights.
+
+## The Gedney / Margin square (`square.js`)
+
+The block bounded by Norman St, Margin St, Gedney St and Holyoke Square, plus Riley Memorial Plaza east of Margin, is modelled by hand. The references were the owner's aerial and street-level screenshots (Google imagery). They were used only as reference: no photo pixels, logos or textures are copied. Every texture is drawn on a canvas at load.
+
+| Footprint (source ID) | Model |
+|---|---|
+| 5939 | Post office: two-storey Georgian Revival block with a hip roof. It has a pedimented gable and oculus on Gedney St, an entrance pavilion with a cross-gable pediment on Margin St, a chimney stack, a granite base, arched ground-floor windows, a string course and a dentilled cornice. The flat-roofed one-storey mail annex on its west side has loading doors. |
+| 4947 | Two-storey brick civic block on a tall concrete plinth, with 9-light windows, soldier-course lintels, limestone coping and rooftop plant. |
+| 6296 | Precast beige office on Holyoke Square: three floors of bronze glass strips between piers, a parapet band and a mechanical penthouse. |
+| 780 | Stone-fronted one-storey shop with a pediment above the parapet. Generic "LIQUORS" / "WINE · BEER" sign bands, no business names. |
+| 4701 | One-storey brick storefront with a curved glazed corner at Gedney Court. |
+| 1202 | One-storey brick corner market with storefronts on Margin and Gedney. |
+
+**Streetscape:**
+- Double-yellow centre lines on Gedney, Margin, Holyoke Square, Norman and Washington.
+- Continental crosswalks with stop bars at each corner of the block, plus a mid-block crossing from the post office terrace to the plaza.
+- Riley Memorial Plaza:
+  - Red-brick disc around a pale granite centre, sized from the ring of city street trees.
+  - A memorial of slender white poles on a granite drum, and three flagpoles.
+  - Benches, shrub beds and brick paths to every corner.
+  - A brick band along Margin St and a brick walk along Washington St.
+- Paved lots with painted stalls, and parked cars and postal trucks with simple box colliders.
+- Kerbside parking on Gedney and on the west side of Margin.
+- Double-acorn lamps around the plaza and the post office, and cobra-head street lights on the streets. Both light up at dusk, with light pools and halos.
+- A post office lawn flagpole, a hedge line, and four large trees seen in the aerial but missing from the street-tree layer.
+
+**Drive asset library:** I checked the shared asset folder for usable meshes and textures. The third-party packs with licence files (Imersa Small Town, BarriersRetro, Retro Tree Pack) allow use in a game but forbid redistributing the files themselves. This repository is public, so committing their GLB or texture files would redistribute them. The other packs have no licence file. None of them are used. The owner's own building shells and props stay available if the repository goes private or the assets are served from a private location.
+
 ## Measured vs estimated
 
 - **From source GIS:**
@@ -130,6 +167,7 @@ Brick-coloured buildings use the brick façade; the others use clapboard. Anisot
   - Roof form: gable or hip roofs on near-rectangular footprints under 520 m², flat elsewhere.
   - Wall colours and window layout.
   - Tree size and shape.
+  - In the Gedney / Margin square: heights, façades, roof forms, plaza layout, lot stalls, road markings, lamp and vehicle positions. These are read from reference photos, not surveyed.
 - Terrain within 512 m outside the municipal boundary is real lidar ground, drawn slightly darker. Walking is still limited to the city.
 
 ## Debugging

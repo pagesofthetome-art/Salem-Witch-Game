@@ -178,6 +178,16 @@ function inRing(ring, x, z) {
   }
   return inside;
 }
+// Paving height above the bare terrain: plazas and lots, raised sidewalks (curb step), carriageways.
+function surfaceLift(x, z) {
+  const c = state.cells.get(cellKey(cellIndex(x), cellIndex(z)));
+  if (!c || !c.index) return 0;
+  for (const p of c.extraPaved) {
+    if (p.circle ? Math.hypot(x - p.circle[0], z - p.circle[1]) < p.circle[2] : inRing(p.ring, x, z)) return p.lift;
+  }
+  const k = c.index.at(x, z);
+  return k === 2 ? 0.24 : k === 1 ? 0.38 : 0;
+}
 function pushOut(pos) {
   for (const c of nearbyCells(pos.x, pos.z)) {
     for (const b of c.colliders) {
@@ -321,7 +331,7 @@ function frame() {
     state.bob += dt * (jog ? 11 : 7.5) * mag;
   }
   const bobY = Math.sin(state.bob) * (jog ? 0.045 : 0.025);
-  const gTarget = heightAt(p.x, p.z);
+  const gTarget = heightAt(p.x, p.z) + surfaceLift(p.x, p.z);
   state.groundY += (gTarget - state.groundY) * Math.min(1, dt * 12);
   if (Math.abs(gTarget - state.groundY) > 3) state.groundY = gTarget;            // teleports
   const gy = state.groundY;

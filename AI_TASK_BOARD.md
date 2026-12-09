@@ -9,7 +9,7 @@ Update this file when claiming or completing a lane. Give every worker a separat
 | City-cell coverage, water, and collision | `ai/city-walkability` | Ready | Review municipal mask and streamed GIS layers across Salem. |
 | Mobile frame rate and controls | `ai/mobile-performance` | Ready | Check Android and desktop behavior; report device/browser. |
 | Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | Good first refactor to reduce merge conflicts and let model/data/UI work happen in separate files. |
-| WebGL 3D renderer (`dist/3d/`, Direct3D 8.1-class floor, Android-first) | `claude/eager-bardeen-dom8s4` | Active — Claude — `claude/eager-bardeen-dom8s4` | New renderer beside the Canvas 2D one; no edits to `dist/game.js`. Includes 2 m lidar terrain and a persistent day/night + weather system (`sky.js`). See `dist/3d/README.md`. |
+| WebGL 3D renderer (`dist/3d/`, Direct3D 8.1-class floor, Android-first) | `claude/eager-bardeen-dom8s4` | Active — Claude — `claude/eager-bardeen-dom8s4` | New renderer beside the Canvas 2D one; no edits to `dist/game.js`. Includes 2 m lidar terrain, a persistent day/night + weather system (`sky.js`), raised sidewalks with curbs, and a hand-built Gedney / Margin square (`square.js`). See `dist/3d/README.md`. |
 | Task-board coordination and docs | `ai/collaboration-docs` | Done | Initial workflow and review template are on main. |
 
 ## Assignment format

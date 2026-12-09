@@ -4,6 +4,7 @@
 // per-vertex colour × small tiling texture, Lambert light, linear fog, no real-time shadows.
 import * as THREE from "three";
 import { CELL_SIZE, hash, random } from "./data.js";
+import { SQUARE, inSquare, makeSquareMaterials, buildSquareBuilding, buildSquareStreets } from "./square.js";
 
 const BAY_W = 3.2, FLOOR_H = 3.0;          // façade texture tile = 4 bays × 2 floors
 const TEX_BAYS = 4, TEX_FLOORS = 2;
@@ -15,10 +16,10 @@ const ROOFS = ["#3a3e42", "#51484a", "#615b52", "#4c574e", "#3c4348", "#5a4038"]
 const GREENS = ["#5f7d3e", "#6b8a45", "#4f6e38", "#7a9150", "#58763f"];
 
 const col = new THREE.Color();
-function rgb(hex, k = 1) { col.set(hex); return [col.r * k, col.g * k, col.b * k]; }
+export function rgb(hex, k = 1) { col.set(hex); return [col.r * k, col.g * k, col.b * k]; }
 
 // ---------- procedural textures (tiny, mipmapped) ----------
-function canvasTex(w, h, draw, repeat = true) {
+export function canvasTex(w, h, draw, repeat = true) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   draw(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c);
@@ -30,7 +31,7 @@ function canvasTex(w, h, draw, repeat = true) {
 
 // Procedural textures, drawn once at load. They multiply the per-building/per-surface vertex
 // colours, so they hold detail and shading in near-white tones.
-function noiseFill(g, w, h, seed, lo, hi, cell = 1) {           // blocky value noise in grey, lo..hi
+export function noiseFill(g, w, h, seed, lo, hi, cell = 1) {           // blocky value noise in grey, lo..hi
   const img = g.getImageData(0, 0, w, h), rr = random(seed);
   for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
     const v = lo + rr() * (hi - lo);
@@ -40,7 +41,7 @@ function noiseFill(g, w, h, seed, lo, hi, cell = 1) {           // blocky value 
   }
   g.putImageData(img, 0, 0);
 }
-function blotches(g, w, h, seed, n, rMin, rMax, alpha, dark = true) {
+export function blotches(g, w, h, seed, n, rMin, rMax, alpha, dark = true) {
   const rr = random(seed);
   for (let i = 0; i < n; i++) {
     const x = rr() * w, y = rr() * h, r = rMin + rr() * (rMax - rMin);
@@ -196,7 +197,10 @@ function makeTextures(anisotropy) {
 
 export function makeMaterials(anisotropy = 1) {
   const tex = makeTextures(anisotropy);
+  const sq = makeSquareMaterials(anisotropy);
+  Object.assign(tex, sq.tex);
   return {
+    sq,
     tex,
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     wallsBrick: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.brick, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
@@ -215,7 +219,7 @@ export function makeMaterials(anisotropy = 1) {
 }
 
 // ---------- geometry builder ----------
-class Geo {
+export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; }
   vert(x, y, z, nx, ny, nz, c, u, v) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2]); this.uv.push(u, v); }
   // Triangle with computed face normal. `hint` (x,y,z) flips the triangle to face that way.
@@ -322,7 +326,7 @@ function addPitchedRoof(walls, roofs, b, box, wallC, roofC, hip, h) {
 }
 
 // Split a polyline so no piece is longer than `max` metres (lets ribbons follow the terrain).
-function densify(pts, max) {
+export function densify(pts, max) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.ceil(L / max);
@@ -332,8 +336,8 @@ function densify(pts, max) {
 }
 
 // Ribbon with miter joins, draped on the terrain. `cols` are signed offsets from the centreline
-// (positive = left); one strip is emitted between each pair, each column sampling the ground.
-function addRibbon(g, pts, cols, lift, color, vScale, H) {
+// (positive = the driver's right for the digitised direction: x = east, z = south makes (-tz, tx) point right); one strip is emitted between each pair, each column sampling the ground.
+export function addRibbon(g, pts, cols, lift, color, vScale, H, keep = null) {
   const n = pts.length; if (n < 2) return;
   const off = [];
   for (let i = 0; i < n; i++) {
@@ -351,9 +355,58 @@ function addRibbon(g, pts, cols, lift, color, vScale, H) {
     const a = pts[i], b = pts[i + 1], oa = off[i], ob = off[i + 1];
     for (let c = 0; c < cols.length - 1; c++) {
       const L = cols[c], R = cols[c + 1];
+      if (keep) { const m = (L + R) / 2, mx = (a[0] + b[0] + (oa[0] + ob[0]) * m) / 2, mz = (a[1] + b[1] + (oa[1] + ob[1]) * m) / 2; if (!keep(mx, mz)) continue; }
       const al = V(a, oa, L), ar = V(a, oa, R), bl = V(b, ob, L), br = V(b, ob, R);
       g.flat(al, ar, br, color); g.flat(al, br, bl, color);
     }
+  }
+}
+
+// Vertical strip along a polyline at signed offset `d` (positive = right, as for ribbons), from y = H + lo to H + hi.
+// `face` (+1/-1) picks which side the strip faces. Used for granite curbs and the skirts under raised paving.
+export function addCurb(g, pts, d, lo, hi, color, face, H, keep = null) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-3) continue;
+    const nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
+    const ax = a[0] + nx * d, az = a[1] + nz * d, bx = b[0] + nx * d, bz = b[1] + nz * d;
+    if (keep && !keep((ax + bx) / 2, (az + bz) / 2)) continue;
+    const ha = H(ax, az), hb = H(bx, bz), out = [nx * face, 0, nz * face];
+    const A0 = [ax, ha + lo, az, 0, 0], A1 = [ax, ha + hi, az, 0, 0.1], B0 = [bx, hb + lo, bz, L / 4, 0], B1 = [bx, hb + hi, bz, L / 4, 0.1];
+    g.tri(A0, B0, B1, color, out); g.tri(A0, B1, A1, color, out);
+  }
+}
+
+// Spatial index over a cell's street centrelines: which carriageway or sidewalk covers a point.
+export const ROAD_Y = 0.24, WALK_Y = 0.38;
+export class RoadIndex {
+  constructor(roads, cellSize = 8) {
+    this.s = cellSize; this.b = new Map(); this.roads = roads;
+    roads.forEach((rd, ri) => {
+      const pad = rd.width / 2 + Math.max(rd.sideL, rd.sideR) + 0.5;
+      for (let i = 0; i < rd.pts.length - 1; i++) {
+        const a = rd.pts[i], c = rd.pts[i + 1], seg = [a[0], a[1], c[0], c[1], ri];
+        const x0 = Math.floor((Math.min(a[0], c[0]) - pad) / this.s), x1 = Math.floor((Math.max(a[0], c[0]) + pad) / this.s);
+        const z0 = Math.floor((Math.min(a[1], c[1]) - pad) / this.s), z1 = Math.floor((Math.max(a[1], c[1]) + pad) / this.s);
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = x * 65536 + z; if (!this.b.has(k)) this.b.set(k, []); this.b.get(k).push(seg); }
+      }
+    });
+  }
+  // 2 = carriageway, 1 = sidewalk, 0 = neither. `skip` ignores one road (its own ribbons).
+  at(x, z, skip = -1, margin = 0) {
+    const list = this.b.get(Math.floor(x / this.s) * 65536 + Math.floor(z / this.s)); if (!list) return 0;
+    let best = 0;
+    for (const [ax, az, bx, bz, ri] of list) {
+      if (ri === skip) continue;
+      const rd = this.roads[ri], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+      const px = x - ax - dx * t, pz = z - az - dz * t, d = Math.hypot(px, pz), w = rd.width / 2 + margin;
+      if (d < w) return 2;
+      if (best < 1) {
+        const side = (-dz * px + dx * pz) > 0 ? rd.sideR : rd.sideL;
+        if (side && d < w + side) best = 1;
+      }
+    }
+    return best;
   }
 }
 
@@ -398,7 +451,7 @@ function addFlatGround(g, gx, gy, boundary) {
   }
 }
 
-function inRing(ring, x, z) {
+export function inRing(ring, x, z) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const a = ring[i], b = ring[j];
@@ -487,7 +540,15 @@ export function buildTerrainMeshes(cell, mats, boundary, H, stride, sea) {
 }
 
 // Gas-lamp style street lights every ~32 m along streets that have sidewalks, alternating sides.
-function addLamps(cell, lines, H, posts, lanterns, pools, halos) {
+export function lightPool(pools, x, z, R, H, lift = 0.45) {
+  const white = [1, 1, 1], n = 12, C = [x, H(x, z) + lift, z, 0.5, 0.5];
+  for (let k = 0; k < n; k++) {
+    const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
+    const p0x = x + Math.cos(a0) * R, p0z = z + Math.sin(a0) * R, p1x = x + Math.cos(a1) * R, p1z = z + Math.sin(a1) * R;
+    pools.flat(C, [p0x, H(p0x, p0z) + lift, p0z, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5], [p1x, H(p1x, p1z) + lift, p1z, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5], white);
+  }
+}
+function addLamps(cell, lines, H, posts, lanterns, pools, hp) {
   const box = (g, x, z, y0, y1, r, c) => {
     const P = (dx, y, dz) => [x + dx, y, z + dz, 0, 0];
     const q = [[-r, -r], [r, -r], [r, r], [-r, r]];
@@ -505,26 +566,19 @@ function addLamps(cell, lines, H, posts, lanterns, pools, halos) {
       const a = pts[k], b = pts[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-3) continue;
       const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
       while (run + L >= next) {
-        const f = (next - run) / L, s = (side > 0 ? rd.sideL : rd.sideR) ? side : -side, sw = s > 0 ? rd.sideL : rd.sideR;
+        const f = (next - run) / L, s = (side > 0 ? rd.sideR : rd.sideL) ? side : -side, sw = s > 0 ? rd.sideR : rd.sideL;
         const d = rd.width / 2 + sw * 0.65, x = a[0] + (b[0] - a[0]) * f - tz * d * s, z = a[1] + (b[1] - a[1]) * f + tx * d * s;
-        spots.push([x, z]); next += 32; side = -side;
+        if (!inSquare(x, z)) spots.push([x, z]); next += 32; side = -side;
       }
       run += L;
     }
   });
-  const hp = [];
   for (const [x, z] of spots) {
     const y = H(x, z);
     box(posts, x, z, y, y + 3.3, 0.06, white); box(posts, x, z, y + 3.3, y + 3.38, 0.2, white);
     box(lanterns, x, z, y + 3.38, y + 3.86, 0.15, white); box(posts, x, z, y + 3.86, y + 3.94, 0.21, white);
     hp.push(x, y + 3.62, z);
-    // light pool draped over the ground: centre + 12-sided ring of radius 7 m
-    const R = 7, n = 12, C = [x, H(x, z) + 0.3, z, 0.5, 0.5];
-    for (let k = 0; k < n; k++) {
-      const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
-      const p0x = x + Math.cos(a0) * R, p0z = z + Math.sin(a0) * R, p1x = x + Math.cos(a1) * R, p1z = z + Math.sin(a1) * R;
-      pools.flat(C, [p0x, H(p0x, p0z) + 0.3, p0z, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5], [p1x, H(p1x, p1z) + 0.3, p1z, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5], white);
-    }
+    lightPool(pools, x, z, 7, H);                          // light pool draped over the ground, radius 7 m
   }
   if (!hp.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(hp, 3)); g.computeBoundingSphere();
@@ -540,17 +594,28 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   const terrainMeshes = buildTerrainMeshes(cell, mats, boundary, H, stride, sea);
   for (const m of terrainMeshes) group.add(m);
   if (!cell.terrain) addFlatGround(ground, gx, gy, boundary);
-  const walk = rgb("#a19d93"), asphalt = rgb("#55575c");
+  const walk = rgb("#a19d93"), asphalt = rgb("#55575c"), granite = rgb("#8f8e88"), skirt = rgb("#7d7a72");
   const lines = cell.roads.map(rd => densify(rd.pts, seg));
+  const index = new RoadIndex(cell.roads);
   cell.roads.forEach((rd, i) => {
-    const w = rd.width / 2;                         // sidewalks sit outside the carriageway, never under it
-    if (rd.sideL) addRibbon(sideG, lines[i], [w + rd.sideL, w], 0.2, walk, 4, H);
-    if (rd.sideR) addRibbon(sideG, lines[i], [-w, -w - rd.sideR], 0.2, walk, 4, H);
-    addRibbon(ground, lines[i], [w, 0, -w], 0.24, asphalt, 5, H);
+    // Raised concrete sidewalks with a granite curb face, trimmed where they would cross another
+    // street's carriageway so intersections stay open. Skirts close the gap down to the terrain.
+    const w = rd.width / 2, lw = WALK_Y + (i % 3) * 0.004;
+    const open = (x, z) => index.at(x, z, i, 0.2) !== 2;
+    // GIS left/right sidewalks follow the digitised direction: right = positive offsets, left = negative.
+    if (rd.sideR) { addRibbon(sideG, lines[i], [w + rd.sideR, w], lw, walk, 4, H, open); addCurb(sideG, lines[i], w, ROAD_Y - 0.02, lw, granite, -1, H, open); addCurb(sideG, lines[i], w + rd.sideR, -0.15, lw, skirt, 1, H, open); }
+    else addCurb(ground, lines[i], w, -0.15, ROAD_Y, asphalt, 1, H, open);
+    if (rd.sideL) { addRibbon(sideG, lines[i], [-w, -w - rd.sideL], lw, walk, 4, H, open); addCurb(sideG, lines[i], -w, ROAD_Y - 0.02, lw, granite, 1, H, open); addCurb(sideG, lines[i], -w - rd.sideL, -0.15, lw, skirt, -1, H, open); }
+    else addCurb(ground, lines[i], -w, -0.15, ROAD_Y, asphalt, -1, H, open);
+    addRibbon(ground, lines[i], [w, 0, -w], ROAD_Y, asphalt, 5, H);
   });
+  // The Gedney / Margin square: hand-modelled civic buildings and streetscape (square.js).
+  const sq = buildSquareStreets(cell, H, mats, lines);
 
   const colliders = [];
   for (const b of cell.buildings) {
+    const custom = buildSquareBuilding(b, H, mats, sq, roofs);
+    if (custom) { colliders.push(custom); continue; }
     const r = random(hash(b.id));
     const pal = b.area > 650 ? WALLS_LARGE : WALLS_SMALL;
     const wallHex = pal[Math.floor(r() * pal.length)], wallC = rgb(wallHex), wg = BRICK.has(wallHex) ? bricks : walls;
@@ -569,27 +634,33 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   }
 
   const posts = new Geo(), lanterns = new Geo(), pools = new Geo();
-  const haloGeo = addLamps(cell, lines, H, posts, lanterns, pools);
+  const hp = sq ? sq.halos : [];
+  const haloGeo = addLamps(cell, lines, H, posts, lanterns, pools, hp);
+  if (sq) { colliders.push(...sq.colliders); sq.flushLights(posts, pools); }
   // cast: buildings, lamps, trees; receive: everything solid
   for (const [geo, mat, cast] of [[ground, mats.ground, false], [sideG, mats.sidewalks, false], [walls, mats.walls, true], [bricks, mats.wallsBrick, true], [roofs, mats.roofs, true], [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]]) {
     if (!geo || geo.empty) continue;
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools; group.add(m);
   }
   if (haloGeo) { const h = new THREE.Points(haloGeo, mats.halos); h.matrixAutoUpdate = false; h.renderOrder = 3; group.add(h); }
-  if (cell.trees.length) {
-    const inst = new THREE.InstancedMesh(getTreeGeometry(), mats.trees, cell.trees.length);
+  if (sq) for (const [geo, mat, cast] of sq.meshes()) {
+    const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; group.add(m);
+  }
+  const allTrees = sq ? cell.trees.concat(sq.trees) : cell.trees;
+  if (allTrees.length) {
+    const inst = new THREE.InstancedMesh(getTreeGeometry(), mats.trees, allTrees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
-    cell.trees.forEach((t, i) => {
-      const r = random(hash(t.id)), k = 0.75 + r() * 0.6;
-      q.setFromEuler(e.set(0, r() * 6.28, 0)); s.set(k, k * (0.9 + r() * 0.3), k); p.set(t.x, H(t.x, t.z) - 0.1, t.z);
+    allTrees.forEach((t, i) => {
+      const r = random(hash(t.id)), k = (t.k ?? 1) * (0.75 + r() * 0.6);
+      q.setFromEuler(e.set(0, r() * 6.28, 0)); s.set(k, k * (0.9 + r() * 0.3), k); p.set(t.x, H(t.x, t.z) - 0.1 + (t.y ?? 0), t.z);
       inst.setMatrixAt(i, m4.compose(p, q, s));
-      inst.setColorAt(i, col.set(GREENS[Math.floor(r() * GREENS.length)]));
+      inst.setColorAt(i, col.set(t.c || GREENS[Math.floor(r() * GREENS.length)]));
     });
     inst.computeBoundingSphere(); inst.castShadow = inst.receiveShadow = true;
     group.add(inst);
   }
   group.updateMatrixWorld(true);
-  return { group, colliders, trees: cell.trees.map(t => [t.x, t.z]), roads: cell.roads, count: cell.buildings.length, terrainMeshes, stride, cell };
+  return { group, colliders, trees: allTrees.filter(t => (t.k ?? 1) > 0.6).map(t => [t.x, t.z]).concat(sq ? sq.poles : []), roads: cell.roads, index, extraPaved: sq ? sq.paved : [], count: cell.buildings.length, terrainMeshes, stride, cell };
 }
 
 export function disposeGroup(group) {

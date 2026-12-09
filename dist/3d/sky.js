@@ -344,6 +344,7 @@ export class Sky {
   attach(mats, extra = []) {
     this.patch(mats.terrain, 0.95, 0.18); this.patch(mats.ground, 0.55, 0.4); this.patch(mats.sidewalks, 0.75, 0.3); this.patch(mats.roofs, 0.9, 0.25); this.patch(mats.trees, 0.45, 0.1);
     for (const m of [mats.walls, mats.wallsBrick, mats.water, mats.posts, mats.lanterns, ...extra]) this.patch(m);
+    if (mats.sq) for (const [m, snowK, wetK] of mats.sq.patches) this.patch(m, snowK, wetK);
     this.mats = mats;
   }
 
@@ -513,6 +514,7 @@ export class Sky {
       const M = this.mats;
       M.walls.emissiveIntensity = M.wallsBrick.emissiveIntensity = 0.95 * (1 - smooth(0.25, 0.75, day)) + 0.25 * cloud * precip * day;
       M.lanterns.emissiveIntensity = 1.8 * lamps;
+      if (M.sq) { for (const m of M.sq.windows) m.emissiveIntensity = M.walls.emissiveIntensity; M.sq.globes.emissiveIntensity = 1.6 * lamps; }
       M.pools.opacity = 0.5 * lamps * (1 + 0.6 * this.wet) * (1 - 0.5 * this.snow) + 0.0;
       M.pools.visible = lamps > 0.01;
       M.halos.opacity = 0.55 * lamps * (0.7 + 0.8 * haze); M.halos.size = 2.4 * (1 + haze * 0.9); M.halos.visible = lamps > 0.01 && !this.lite;
