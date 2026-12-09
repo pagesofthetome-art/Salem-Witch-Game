@@ -242,15 +242,47 @@ function findSpawn(x, z) {
 }
 
 // ---------- input ----------
+// Touch layout (landscape): left half = 8-way stick where the thumb lands, right half = drag to orbit the camera,
+// round Sprint button bottom-left. Bluetooth gamepads use the same scheme (standard mapping).
+if (MOBILE) document.body.classList.add("touch");
+const STEP = Math.PI / 4;
+function eightWay(x, y, dead = 0.3) {                 // digital 8-way: snap to the nearest of 8 directions, full speed
+  if (Math.hypot(x, y) < dead) return [0, 0];
+  const a = Math.round(Math.atan2(y, x) / STEP) * STEP;
+  return [Math.round(Math.cos(a) * 1e6) / 1e6, Math.round(Math.sin(a) * 1e6) / 1e6];
+}
+let wantLandscape = MOBILE;
+async function goLandscape() {                         // needs a user gesture; fullscreen first, then lock (Android Chrome)
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    if (screen.orientation?.lock) await screen.orientation.lock("landscape");
+  } catch (e) { /* embedded or unsupported: the rotate screen still asks */ }
+  updateRotate();
+}
+const portrait = matchMedia("(orientation: portrait)");
+function updateRotate() { $("rotate").classList.toggle("open", MOBILE && wantLandscape && portrait.matches); }
+portrait.addEventListener?.("change", updateRotate); updateRotate();
+$("landscapeBtn").onclick = () => goLandscape();
+$("portraitBtn").onclick = () => { wantLandscape = false; updateRotate(); };
+function setSprint(on) { state.sprint = on; state.sprintMoved = false; $("sprintBtn").classList.toggle("on", on); $("sprintBtn").setAttribute("aria-pressed", on); }
+let sprintDown = 0, sprintWasOn = false;
+$("sprintBtn").addEventListener("pointerdown", e => { e.preventDefault(); $("sprintBtn").setPointerCapture(e.pointerId); sprintWasOn = state.sprint; sprintDown = performance.now(); setSprint(true); });
+$("sprintBtn").addEventListener("pointerup", () => { const held = performance.now() - sprintDown; if (held > 350 || sprintWasOn) setSprint(false); });
+$("sprintBtn").addEventListener("pointercancel", () => setSprint(false));
+$("sprintBtn").addEventListener("contextmenu", e => e.preventDefault());
+let firstTouch = true;
+function placeRestStick() { if (MOBILE && state.stick.id === null) { const s = $("stick"); s.style.left = Math.max(150, innerWidth * 0.2) + "px"; s.style.top = (innerHeight - 110) + "px"; s.classList.add("rest"); } }
+placeRestStick(); addEventListener("resize", placeRestStick);
 addEventListener("keydown", e => { if (e.target.closest?.("button")) return; state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); });
 addEventListener("keyup", e => state.keys.delete(e.code));
 addEventListener("blur", () => state.keys.clear());
 const view = $("scene");
 view.addEventListener("pointerdown", e => {
   view.setPointerCapture(e.pointerId);
-  if (e.pointerType === "touch" && e.clientX < innerWidth * 0.45 && state.stick.id === null) {
+  if (e.pointerType === "touch" && firstTouch) { firstTouch = false; if (wantLandscape) goLandscape(); }
+  if (e.pointerType === "touch" && e.clientX < innerWidth * 0.5 && state.stick.id === null) {
     Object.assign(state.stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
-    const s = $("stick"); s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px"; s.classList.add("on");
+    const s = $("stick"); s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px"; s.classList.remove("rest"); s.classList.add("on");
   } else if (state.look.id === null) Object.assign(state.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
 });
 view.addEventListener("pointermove", e => {
@@ -258,16 +290,17 @@ view.addEventListener("pointermove", e => {
     let dx = (e.clientX - state.stick.ox) / 55, dy = (e.clientY - state.stick.oy) / 55; const l = Math.hypot(dx, dy);
     if (l > 1) { dx /= l; dy /= l; }
     state.stick.x = dx; state.stick.y = dy;
-    $("knob").style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
+    const [sx, sy] = eightWay(dx, dy);                 // the knob clicks into the 8 directions the player walks
+    $("knob").style.transform = sx || sy ? `translate(${sx * 38}px,${sy * 38}px)` : `translate(${dx * 38}px,${dy * 38}px)`;
   } else if (e.pointerId === state.look.id) {
-    const k = e.pointerType === "touch" ? 0.0065 : 0.005;
+    const k = e.pointerType === "touch" ? 0.0075 : 0.005;
     state.player.yaw -= (e.clientX - state.look.x) * k;
     state.player.pitch = Math.max(-1.25, Math.min(0.9, state.player.pitch - (e.clientY - state.look.y) * k));
     state.look.x = e.clientX; state.look.y = e.clientY;
   }
 });
 function endPointer(e) {
-  if (e.pointerId === state.stick.id) { state.stick.id = null; state.stick.x = state.stick.y = 0; $("stick").classList.remove("on"); $("knob").style.transform = ""; }
+  if (e.pointerId === state.stick.id) { state.stick.id = null; state.stick.x = state.stick.y = 0; $("stick").classList.remove("on"); $("knob").style.transform = ""; placeRestStick(); }
   if (e.pointerId === state.look.id) state.look.id = null;
 }
 view.addEventListener("pointerup", endPointer); view.addEventListener("pointercancel", endPointer);
@@ -283,6 +316,23 @@ $("qualityBtn").onclick = () => {
 $("homeBtn").onclick = () => { const s = findSpawn(state.data.spawn.x, state.data.spawn.z); state.player.x = s.x; state.player.z = s.z; };
 $("helpBtn").onclick = () => $("help").classList.add("open");
 $("closeHelp").onclick = () => $("help").classList.remove("open");
+
+// Standard-mapping gamepad: left stick 8-way walk, right stick camera, LB/LT hold or L3 click to sprint, Y view.
+const padPrev = [];
+function pollGamepad(dt) {
+  const out = { x: 0, y: 0, sprint: false };
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
+  if (!gp) return out;
+  const ax = i => gp.axes[i] || 0, btn = i => !!gp.buttons[i]?.pressed, edge = i => { const p = btn(i), was = padPrev[i]; padPrev[i] = p; return p && !was; };
+  [out.x, out.y] = eightWay(ax(0), ax(1), 0.35);
+  const rx = Math.abs(ax(2)) > 0.15 ? ax(2) : 0, ry = Math.abs(ax(3)) > 0.15 ? ax(3) : 0;
+  state.player.yaw -= rx * Math.abs(rx) * 2.8 * dt;
+  state.player.pitch = Math.max(-1.25, Math.min(0.9, state.player.pitch - ry * Math.abs(ry) * 1.9 * dt));
+  if (edge(10)) setSprint(!state.sprint);
+  if (edge(3)) $("viewBtn").click();
+  out.sprint = btn(4) || btn(6);
+  return out;
+}
 
 // ---------- HUD helpers ----------
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -317,9 +367,12 @@ function frame() {
   if (k.has("KeyA")) fx -= 1;
   if (k.has("ArrowLeft") || k.has("KeyQ")) p.yaw += 1.8 * dt;
   if (k.has("ArrowRight") || k.has("KeyE")) p.yaw -= 1.8 * dt;
-  fx += state.stick.x; fz -= state.stick.y;
+  const [sx, sy] = eightWay(state.stick.x, state.stick.y); fx += sx; fz -= sy;
+  const pad = pollGamepad(dt); fx += pad.x; fz -= pad.y;
   let mag = Math.hypot(fx, fz);
-  const jog = k.has("ShiftLeft") || k.has("ShiftRight") || Math.hypot(state.stick.x, state.stick.y) > 0.92;
+  if (mag > 0.05) { state.idle = 0; if (state.sprint) state.sprintMoved = true; }
+  else if ((state.idle = (state.idle || 0) + dt) > 1.2 && state.sprint && state.sprintMoved) setSprint(false);   // sprint ends once you stop walking
+  const jog = k.has("ShiftLeft") || k.has("ShiftRight") || state.sprint || pad.sprint;
   if (mag > 0.05) {
     if (mag > 1) { fx /= mag; fz /= mag; mag = 1; }
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw), dx = fx * c - fz * s, dz = -fx * s - fz * c, dl = Math.hypot(dx, dz) || 1;
@@ -339,7 +392,7 @@ function frame() {
   const fwdX = -Math.sin(p.yaw), fwdZ = -Math.cos(p.yaw);
   if (state.third) {
     avatar.visible = true; avatar.position.set(p.x, gy + Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
-    const pitch = Math.max(-0.9, Math.min(0.5, p.pitch - 0.25));
+    const pitch = Math.max(-1.3, Math.min(0.75, p.pitch - 0.25));          // third person: orbit from near-overhead to low
     let dist = 4.4;
     for (let t = 0.35; t <= 1.0001; t += 0.1625) {
       const cx = p.x - fwdX * dist * t * Math.cos(pitch), cz = p.z - fwdZ * dist * t * Math.cos(pitch);

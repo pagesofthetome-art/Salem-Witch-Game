@@ -1,0 +1,10 @@
+{
+  "name": "Salem 3D Walk",
+  "short_name": "Salem 3D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101824",
+  "theme_color": "#101824"
+}

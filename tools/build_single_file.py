@@ -84,6 +84,7 @@ def main():
 
     html = (DIST / "3d" / "index.html").read_text()
     html = html.replace('<meta name="salem-data" content="../data/salem/">', '<meta name="salem-data" content="./data/salem/">')
+    html = html.replace('<link rel="manifest" href="./manifest.webmanifest">\n', '')   # no sibling files in a single download
     tail_start = html.index('<script type="importmap">')
     tail_end = html.index('</body>')
     scripts = (
