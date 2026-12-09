@@ -1,0 +1,43 @@
+name: AI or human work item
+description: Claim one bounded, mergeable Salem game task.
+title: "[Lane] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Read AGENTS.md and docs/AI_PARALLEL_WORK.md before claiming work. Keep one task on one branch and open a PR."
+  - type: input
+    id: owner
+    attributes:
+      label: Owner or AI worker
+      placeholder: Model or person name
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and acceptance criteria
+      description: State the intended outcome and how a reviewer can recognize completion.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files this task owns
+      description: List files or directories to avoid collisions with parallel workers.
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs, dependencies, and sources
+      description: Link issues, schemas, GIS sources, and asset provenance.
+    validations:
+      required: false
+  - type: textarea
+    id: handoff
+    attributes:
+      label: Handoff notes
+      description: Verification performed, gaps, and follow-up work.
+    validations:
+      required: false

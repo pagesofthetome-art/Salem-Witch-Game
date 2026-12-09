@@ -1,0 +1,2089 @@
+{
+  "schema_version": "salem-site-world-1.0",
+  "city": "Salem, Massachusetts, USA",
+  "snapshot_captured_at_utc": "2026-12-09T19:52:32.265960+00:00",
+  "game_scale": "1 world unit = 1 metre",
+  "source_crs": "EPSG:26986",
+  "origin_source_m": {
+    "easting": 249573.847,
+    "northing": 918947.977
+  },
+  "cell_size_m": 256.0,
+  "cell_grid_origin_policy": "256 m cell centers align with the Site renderer tileIndex(x) = floor((x + 128 m) / 256 m), for both game X and Z.",
+  "world_bounds_xz_m": {
+    "min_x": -4357.36,
+    "min_z": -2933.97,
+    "max_x": 2632.4,
+    "max_z": 3919.65
+  },
+  "recommended_spawn_xz_m": [
+    -0.2,
+    22.54
+  ],
+  "default_walk_speed_m_s": 1.35,
+  "default_jog_speed_m_s": 2.7,
+  "default_day_cycle_real_minutes": 60,
+  "counts": {
+    "building": 11474,
+    "road": 2340,
+    "tree": 5497,
+    "park": 45
+  },
+  "feature_count": 19356,
+  "cells": [
+    {
+      "id": "CELL_X_M0001_Y_M0001",
+      "grid_x": -1,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0001_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0002",
+      "grid_x": -1,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0001_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0003",
+      "grid_x": -1,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0001_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0004",
+      "grid_x": -1,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0001_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0005",
+      "grid_x": -1,
+      "grid_y": -5,
+      "path": "cells/CELL_X_M0001_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0006",
+      "grid_x": -1,
+      "grid_y": -6,
+      "path": "cells/CELL_X_M0001_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0007",
+      "grid_x": -1,
+      "grid_y": -7,
+      "path": "cells/CELL_X_M0001_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0008",
+      "grid_x": -1,
+      "grid_y": -8,
+      "path": "cells/CELL_X_M0001_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_M0009",
+      "grid_x": -1,
+      "grid_y": -9,
+      "path": "cells/CELL_X_M0001_Y_M0009.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0000",
+      "grid_x": -1,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0001_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0001",
+      "grid_x": -1,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0001_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0002",
+      "grid_x": -1,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0001_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0003",
+      "grid_x": -1,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0001_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0004",
+      "grid_x": -1,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0001_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0005",
+      "grid_x": -1,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0001_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0006",
+      "grid_x": -1,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0001_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0007",
+      "grid_x": -1,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0001_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0008",
+      "grid_x": -1,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0001_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0009",
+      "grid_x": -1,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0001_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0010",
+      "grid_x": -1,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0001_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0011",
+      "grid_x": -1,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0001_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0012",
+      "grid_x": -1,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0001_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0013",
+      "grid_x": -1,
+      "grid_y": 13,
+      "path": "cells/CELL_X_M0001_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0014",
+      "grid_x": -1,
+      "grid_y": 14,
+      "path": "cells/CELL_X_M0001_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_M0001_Y_P0015",
+      "grid_x": -1,
+      "grid_y": 15,
+      "path": "cells/CELL_X_M0001_Y_P0015.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0001",
+      "grid_x": -2,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0002_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0002",
+      "grid_x": -2,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0002_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0003",
+      "grid_x": -2,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0002_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0004",
+      "grid_x": -2,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0002_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0005",
+      "grid_x": -2,
+      "grid_y": -5,
+      "path": "cells/CELL_X_M0002_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0006",
+      "grid_x": -2,
+      "grid_y": -6,
+      "path": "cells/CELL_X_M0002_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0007",
+      "grid_x": -2,
+      "grid_y": -7,
+      "path": "cells/CELL_X_M0002_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0008",
+      "grid_x": -2,
+      "grid_y": -8,
+      "path": "cells/CELL_X_M0002_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0009",
+      "grid_x": -2,
+      "grid_y": -9,
+      "path": "cells/CELL_X_M0002_Y_M0009.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_M0010",
+      "grid_x": -2,
+      "grid_y": -10,
+      "path": "cells/CELL_X_M0002_Y_M0010.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0000",
+      "grid_x": -2,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0002_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0001",
+      "grid_x": -2,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0002_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0002",
+      "grid_x": -2,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0002_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0003",
+      "grid_x": -2,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0002_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0004",
+      "grid_x": -2,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0002_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0005",
+      "grid_x": -2,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0002_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0006",
+      "grid_x": -2,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0002_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0007",
+      "grid_x": -2,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0002_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0008",
+      "grid_x": -2,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0002_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0009",
+      "grid_x": -2,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0002_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0010",
+      "grid_x": -2,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0002_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0011",
+      "grid_x": -2,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0002_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0013",
+      "grid_x": -2,
+      "grid_y": 13,
+      "path": "cells/CELL_X_M0002_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0014",
+      "grid_x": -2,
+      "grid_y": 14,
+      "path": "cells/CELL_X_M0002_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_M0002_Y_P0015",
+      "grid_x": -2,
+      "grid_y": 15,
+      "path": "cells/CELL_X_M0002_Y_P0015.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0001",
+      "grid_x": -3,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0003_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0002",
+      "grid_x": -3,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0003_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0003",
+      "grid_x": -3,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0003_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0004",
+      "grid_x": -3,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0003_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0005",
+      "grid_x": -3,
+      "grid_y": -5,
+      "path": "cells/CELL_X_M0003_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0006",
+      "grid_x": -3,
+      "grid_y": -6,
+      "path": "cells/CELL_X_M0003_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0007",
+      "grid_x": -3,
+      "grid_y": -7,
+      "path": "cells/CELL_X_M0003_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0009",
+      "grid_x": -3,
+      "grid_y": -9,
+      "path": "cells/CELL_X_M0003_Y_M0009.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_M0010",
+      "grid_x": -3,
+      "grid_y": -10,
+      "path": "cells/CELL_X_M0003_Y_M0010.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0000",
+      "grid_x": -3,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0003_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0001",
+      "grid_x": -3,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0003_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0002",
+      "grid_x": -3,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0003_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0003",
+      "grid_x": -3,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0003_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0004",
+      "grid_x": -3,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0003_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0005",
+      "grid_x": -3,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0003_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0006",
+      "grid_x": -3,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0003_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0013",
+      "grid_x": -3,
+      "grid_y": 13,
+      "path": "cells/CELL_X_M0003_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0014",
+      "grid_x": -3,
+      "grid_y": 14,
+      "path": "cells/CELL_X_M0003_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_M0003_Y_P0015",
+      "grid_x": -3,
+      "grid_y": 15,
+      "path": "cells/CELL_X_M0003_Y_P0015.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0001",
+      "grid_x": -4,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0004_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0002",
+      "grid_x": -4,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0004_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0003",
+      "grid_x": -4,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0004_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0004",
+      "grid_x": -4,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0004_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0005",
+      "grid_x": -4,
+      "grid_y": -5,
+      "path": "cells/CELL_X_M0004_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0006",
+      "grid_x": -4,
+      "grid_y": -6,
+      "path": "cells/CELL_X_M0004_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0007",
+      "grid_x": -4,
+      "grid_y": -7,
+      "path": "cells/CELL_X_M0004_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_M0008",
+      "grid_x": -4,
+      "grid_y": -8,
+      "path": "cells/CELL_X_M0004_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0000",
+      "grid_x": -4,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0004_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0001",
+      "grid_x": -4,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0004_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0002",
+      "grid_x": -4,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0004_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0003",
+      "grid_x": -4,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0004_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0004",
+      "grid_x": -4,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0004_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0005",
+      "grid_x": -4,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0004_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0006",
+      "grid_x": -4,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0004_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0007",
+      "grid_x": -4,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0004_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0008",
+      "grid_x": -4,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0004_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0014",
+      "grid_x": -4,
+      "grid_y": 14,
+      "path": "cells/CELL_X_M0004_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_M0004_Y_P0015",
+      "grid_x": -4,
+      "grid_y": 15,
+      "path": "cells/CELL_X_M0004_Y_P0015.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0001",
+      "grid_x": -5,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0005_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0002",
+      "grid_x": -5,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0005_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0003",
+      "grid_x": -5,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0005_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0004",
+      "grid_x": -5,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0005_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0005",
+      "grid_x": -5,
+      "grid_y": -5,
+      "path": "cells/CELL_X_M0005_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0006",
+      "grid_x": -5,
+      "grid_y": -6,
+      "path": "cells/CELL_X_M0005_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0007",
+      "grid_x": -5,
+      "grid_y": -7,
+      "path": "cells/CELL_X_M0005_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_M0008",
+      "grid_x": -5,
+      "grid_y": -8,
+      "path": "cells/CELL_X_M0005_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0000",
+      "grid_x": -5,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0005_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0001",
+      "grid_x": -5,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0005_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0002",
+      "grid_x": -5,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0005_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0003",
+      "grid_x": -5,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0005_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0004",
+      "grid_x": -5,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0005_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0005",
+      "grid_x": -5,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0005_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0006",
+      "grid_x": -5,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0005_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0005_Y_P0011",
+      "grid_x": -5,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0005_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_M0001",
+      "grid_x": -6,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0006_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_M0002",
+      "grid_x": -6,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0006_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_M0003",
+      "grid_x": -6,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0006_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_M0004",
+      "grid_x": -6,
+      "grid_y": -4,
+      "path": "cells/CELL_X_M0006_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0000",
+      "grid_x": -6,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0006_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0001",
+      "grid_x": -6,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0006_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0002",
+      "grid_x": -6,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0006_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0003",
+      "grid_x": -6,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0006_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0004",
+      "grid_x": -6,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0006_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0005",
+      "grid_x": -6,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0006_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0006",
+      "grid_x": -6,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0006_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0007",
+      "grid_x": -6,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0006_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0008",
+      "grid_x": -6,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0006_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0010",
+      "grid_x": -6,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0006_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0011",
+      "grid_x": -6,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0006_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0006_Y_P0014",
+      "grid_x": -6,
+      "grid_y": 14,
+      "path": "cells/CELL_X_M0006_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_M0001",
+      "grid_x": -7,
+      "grid_y": -1,
+      "path": "cells/CELL_X_M0007_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_M0002",
+      "grid_x": -7,
+      "grid_y": -2,
+      "path": "cells/CELL_X_M0007_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_M0003",
+      "grid_x": -7,
+      "grid_y": -3,
+      "path": "cells/CELL_X_M0007_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0000",
+      "grid_x": -7,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0007_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0001",
+      "grid_x": -7,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0007_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0002",
+      "grid_x": -7,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0007_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0003",
+      "grid_x": -7,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0007_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0004",
+      "grid_x": -7,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0007_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0005",
+      "grid_x": -7,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0007_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0006",
+      "grid_x": -7,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0007_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0007",
+      "grid_x": -7,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0007_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0008",
+      "grid_x": -7,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0007_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0009",
+      "grid_x": -7,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0007_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0010",
+      "grid_x": -7,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0007_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0011",
+      "grid_x": -7,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0007_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0012",
+      "grid_x": -7,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0007_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0007_Y_P0013",
+      "grid_x": -7,
+      "grid_y": 13,
+      "path": "cells/CELL_X_M0007_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0000",
+      "grid_x": -8,
+      "grid_y": 0,
+      "path": "cells/CELL_X_M0008_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0001",
+      "grid_x": -8,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0008_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0002",
+      "grid_x": -8,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0008_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0003",
+      "grid_x": -8,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0008_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0004",
+      "grid_x": -8,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0008_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0006",
+      "grid_x": -8,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0008_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0007",
+      "grid_x": -8,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0008_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0008",
+      "grid_x": -8,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0008_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0009",
+      "grid_x": -8,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0008_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0010",
+      "grid_x": -8,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0008_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0011",
+      "grid_x": -8,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0008_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0008_Y_P0012",
+      "grid_x": -8,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0008_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0001",
+      "grid_x": -9,
+      "grid_y": 1,
+      "path": "cells/CELL_X_M0009_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0002",
+      "grid_x": -9,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0009_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0003",
+      "grid_x": -9,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0009_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0004",
+      "grid_x": -9,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0009_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0005",
+      "grid_x": -9,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0009_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0006",
+      "grid_x": -9,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0009_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0007",
+      "grid_x": -9,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0009_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0008",
+      "grid_x": -9,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0009_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0009",
+      "grid_x": -9,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0009_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0010",
+      "grid_x": -9,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0009_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0011",
+      "grid_x": -9,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0009_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0009_Y_P0012",
+      "grid_x": -9,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0009_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0002",
+      "grid_x": -10,
+      "grid_y": 2,
+      "path": "cells/CELL_X_M0010_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0003",
+      "grid_x": -10,
+      "grid_y": 3,
+      "path": "cells/CELL_X_M0010_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0004",
+      "grid_x": -10,
+      "grid_y": 4,
+      "path": "cells/CELL_X_M0010_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0005",
+      "grid_x": -10,
+      "grid_y": 5,
+      "path": "cells/CELL_X_M0010_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0006",
+      "grid_x": -10,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0010_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0007",
+      "grid_x": -10,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0010_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0008",
+      "grid_x": -10,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0010_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0009",
+      "grid_x": -10,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0010_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0010",
+      "grid_x": -10,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0010_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0011",
+      "grid_x": -10,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0010_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0010_Y_P0012",
+      "grid_x": -10,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0010_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0006",
+      "grid_x": -11,
+      "grid_y": 6,
+      "path": "cells/CELL_X_M0011_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0007",
+      "grid_x": -11,
+      "grid_y": 7,
+      "path": "cells/CELL_X_M0011_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0008",
+      "grid_x": -11,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0011_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0009",
+      "grid_x": -11,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0011_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0010",
+      "grid_x": -11,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0011_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0011",
+      "grid_x": -11,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0011_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0012",
+      "grid_x": -11,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0011_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0011_Y_P0013",
+      "grid_x": -11,
+      "grid_y": 13,
+      "path": "cells/CELL_X_M0011_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_M0012_Y_P0008",
+      "grid_x": -12,
+      "grid_y": 8,
+      "path": "cells/CELL_X_M0012_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_M0012_Y_P0009",
+      "grid_x": -12,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0012_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0012_Y_P0010",
+      "grid_x": -12,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0012_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0012_Y_P0011",
+      "grid_x": -12,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0012_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0012_Y_P0012",
+      "grid_x": -12,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0012_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0013_Y_P0009",
+      "grid_x": -13,
+      "grid_y": 9,
+      "path": "cells/CELL_X_M0013_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_M0013_Y_P0010",
+      "grid_x": -13,
+      "grid_y": 10,
+      "path": "cells/CELL_X_M0013_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_M0013_Y_P0012",
+      "grid_x": -13,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0013_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_M0015_Y_P0011",
+      "grid_x": -15,
+      "grid_y": 11,
+      "path": "cells/CELL_X_M0015_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_M0015_Y_P0012",
+      "grid_x": -15,
+      "grid_y": 12,
+      "path": "cells/CELL_X_M0015_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0001",
+      "grid_x": 0,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0000_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0002",
+      "grid_x": 0,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0000_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0003",
+      "grid_x": 0,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0000_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0004",
+      "grid_x": 0,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0000_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0005",
+      "grid_x": 0,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0000_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0006",
+      "grid_x": 0,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0000_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_M0007",
+      "grid_x": 0,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0000_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0000",
+      "grid_x": 0,
+      "grid_y": 0,
+      "path": "cells/CELL_X_P0000_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0001",
+      "grid_x": 0,
+      "grid_y": 1,
+      "path": "cells/CELL_X_P0000_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0002",
+      "grid_x": 0,
+      "grid_y": 2,
+      "path": "cells/CELL_X_P0000_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0003",
+      "grid_x": 0,
+      "grid_y": 3,
+      "path": "cells/CELL_X_P0000_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0004",
+      "grid_x": 0,
+      "grid_y": 4,
+      "path": "cells/CELL_X_P0000_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0005",
+      "grid_x": 0,
+      "grid_y": 5,
+      "path": "cells/CELL_X_P0000_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0006",
+      "grid_x": 0,
+      "grid_y": 6,
+      "path": "cells/CELL_X_P0000_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0007",
+      "grid_x": 0,
+      "grid_y": 7,
+      "path": "cells/CELL_X_P0000_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0008",
+      "grid_x": 0,
+      "grid_y": 8,
+      "path": "cells/CELL_X_P0000_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0009",
+      "grid_x": 0,
+      "grid_y": 9,
+      "path": "cells/CELL_X_P0000_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0010",
+      "grid_x": 0,
+      "grid_y": 10,
+      "path": "cells/CELL_X_P0000_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0011",
+      "grid_x": 0,
+      "grid_y": 11,
+      "path": "cells/CELL_X_P0000_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0012",
+      "grid_x": 0,
+      "grid_y": 12,
+      "path": "cells/CELL_X_P0000_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0013",
+      "grid_x": 0,
+      "grid_y": 13,
+      "path": "cells/CELL_X_P0000_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0014",
+      "grid_x": 0,
+      "grid_y": 14,
+      "path": "cells/CELL_X_P0000_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_P0000_Y_P0015",
+      "grid_x": 0,
+      "grid_y": 15,
+      "path": "cells/CELL_X_P0000_Y_P0015.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_M0001",
+      "grid_x": 1,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0001_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_M0002",
+      "grid_x": 1,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0001_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_M0003",
+      "grid_x": 1,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0001_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_M0004",
+      "grid_x": 1,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0001_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0000",
+      "grid_x": 1,
+      "grid_y": 0,
+      "path": "cells/CELL_X_P0001_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0001",
+      "grid_x": 1,
+      "grid_y": 1,
+      "path": "cells/CELL_X_P0001_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0002",
+      "grid_x": 1,
+      "grid_y": 2,
+      "path": "cells/CELL_X_P0001_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0003",
+      "grid_x": 1,
+      "grid_y": 3,
+      "path": "cells/CELL_X_P0001_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0004",
+      "grid_x": 1,
+      "grid_y": 4,
+      "path": "cells/CELL_X_P0001_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0005",
+      "grid_x": 1,
+      "grid_y": 5,
+      "path": "cells/CELL_X_P0001_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0006",
+      "grid_x": 1,
+      "grid_y": 6,
+      "path": "cells/CELL_X_P0001_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0007",
+      "grid_x": 1,
+      "grid_y": 7,
+      "path": "cells/CELL_X_P0001_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0008",
+      "grid_x": 1,
+      "grid_y": 8,
+      "path": "cells/CELL_X_P0001_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0009",
+      "grid_x": 1,
+      "grid_y": 9,
+      "path": "cells/CELL_X_P0001_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0010",
+      "grid_x": 1,
+      "grid_y": 10,
+      "path": "cells/CELL_X_P0001_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0011",
+      "grid_x": 1,
+      "grid_y": 11,
+      "path": "cells/CELL_X_P0001_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0012",
+      "grid_x": 1,
+      "grid_y": 12,
+      "path": "cells/CELL_X_P0001_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0013",
+      "grid_x": 1,
+      "grid_y": 13,
+      "path": "cells/CELL_X_P0001_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_P0001_Y_P0014",
+      "grid_x": 1,
+      "grid_y": 14,
+      "path": "cells/CELL_X_P0001_Y_P0014.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0001",
+      "grid_x": 2,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0002_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0002",
+      "grid_x": 2,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0002_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0003",
+      "grid_x": 2,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0002_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0004",
+      "grid_x": 2,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0002_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0005",
+      "grid_x": 2,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0002_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0006",
+      "grid_x": 2,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0002_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_M0007",
+      "grid_x": 2,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0002_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0000",
+      "grid_x": 2,
+      "grid_y": 0,
+      "path": "cells/CELL_X_P0002_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0001",
+      "grid_x": 2,
+      "grid_y": 1,
+      "path": "cells/CELL_X_P0002_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0002",
+      "grid_x": 2,
+      "grid_y": 2,
+      "path": "cells/CELL_X_P0002_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0003",
+      "grid_x": 2,
+      "grid_y": 3,
+      "path": "cells/CELL_X_P0002_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0004",
+      "grid_x": 2,
+      "grid_y": 4,
+      "path": "cells/CELL_X_P0002_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0005",
+      "grid_x": 2,
+      "grid_y": 5,
+      "path": "cells/CELL_X_P0002_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0006",
+      "grid_x": 2,
+      "grid_y": 6,
+      "path": "cells/CELL_X_P0002_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0007",
+      "grid_x": 2,
+      "grid_y": 7,
+      "path": "cells/CELL_X_P0002_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0008",
+      "grid_x": 2,
+      "grid_y": 8,
+      "path": "cells/CELL_X_P0002_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0009",
+      "grid_x": 2,
+      "grid_y": 9,
+      "path": "cells/CELL_X_P0002_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0010",
+      "grid_x": 2,
+      "grid_y": 10,
+      "path": "cells/CELL_X_P0002_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0011",
+      "grid_x": 2,
+      "grid_y": 11,
+      "path": "cells/CELL_X_P0002_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0012",
+      "grid_x": 2,
+      "grid_y": 12,
+      "path": "cells/CELL_X_P0002_Y_P0012.json"
+    },
+    {
+      "id": "CELL_X_P0002_Y_P0013",
+      "grid_x": 2,
+      "grid_y": 13,
+      "path": "cells/CELL_X_P0002_Y_P0013.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0001",
+      "grid_x": 3,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0003_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0002",
+      "grid_x": 3,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0003_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0003",
+      "grid_x": 3,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0003_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0004",
+      "grid_x": 3,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0003_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0005",
+      "grid_x": 3,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0003_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0006",
+      "grid_x": 3,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0003_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0007",
+      "grid_x": 3,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0003_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_M0008",
+      "grid_x": 3,
+      "grid_y": -8,
+      "path": "cells/CELL_X_P0003_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0000",
+      "grid_x": 3,
+      "grid_y": 0,
+      "path": "cells/CELL_X_P0003_Y_P0000.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0001",
+      "grid_x": 3,
+      "grid_y": 1,
+      "path": "cells/CELL_X_P0003_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0002",
+      "grid_x": 3,
+      "grid_y": 2,
+      "path": "cells/CELL_X_P0003_Y_P0002.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0003",
+      "grid_x": 3,
+      "grid_y": 3,
+      "path": "cells/CELL_X_P0003_Y_P0003.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0004",
+      "grid_x": 3,
+      "grid_y": 4,
+      "path": "cells/CELL_X_P0003_Y_P0004.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0005",
+      "grid_x": 3,
+      "grid_y": 5,
+      "path": "cells/CELL_X_P0003_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0006",
+      "grid_x": 3,
+      "grid_y": 6,
+      "path": "cells/CELL_X_P0003_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0007",
+      "grid_x": 3,
+      "grid_y": 7,
+      "path": "cells/CELL_X_P0003_Y_P0007.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0008",
+      "grid_x": 3,
+      "grid_y": 8,
+      "path": "cells/CELL_X_P0003_Y_P0008.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0009",
+      "grid_x": 3,
+      "grid_y": 9,
+      "path": "cells/CELL_X_P0003_Y_P0009.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0010",
+      "grid_x": 3,
+      "grid_y": 10,
+      "path": "cells/CELL_X_P0003_Y_P0010.json"
+    },
+    {
+      "id": "CELL_X_P0003_Y_P0011",
+      "grid_x": 3,
+      "grid_y": 11,
+      "path": "cells/CELL_X_P0003_Y_P0011.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0001",
+      "grid_x": 4,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0004_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0002",
+      "grid_x": 4,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0004_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0003",
+      "grid_x": 4,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0004_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0005",
+      "grid_x": 4,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0004_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0006",
+      "grid_x": 4,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0004_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_M0007",
+      "grid_x": 4,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0004_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_P0001",
+      "grid_x": 4,
+      "grid_y": 1,
+      "path": "cells/CELL_X_P0004_Y_P0001.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_P0005",
+      "grid_x": 4,
+      "grid_y": 5,
+      "path": "cells/CELL_X_P0004_Y_P0005.json"
+    },
+    {
+      "id": "CELL_X_P0004_Y_P0006",
+      "grid_x": 4,
+      "grid_y": 6,
+      "path": "cells/CELL_X_P0004_Y_P0006.json"
+    },
+    {
+      "id": "CELL_X_P0005_Y_M0001",
+      "grid_x": 5,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0005_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0005_Y_M0002",
+      "grid_x": 5,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0005_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0005_Y_M0003",
+      "grid_x": 5,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0005_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0005_Y_M0004",
+      "grid_x": 5,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0005_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0005_Y_M0005",
+      "grid_x": 5,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0005_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0001",
+      "grid_x": 6,
+      "grid_y": -1,
+      "path": "cells/CELL_X_P0006_Y_M0001.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0002",
+      "grid_x": 6,
+      "grid_y": -2,
+      "path": "cells/CELL_X_P0006_Y_M0002.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0003",
+      "grid_x": 6,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0006_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0004",
+      "grid_x": 6,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0006_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0005",
+      "grid_x": 6,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0006_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0006_Y_M0006",
+      "grid_x": 6,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0006_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0007_Y_M0003",
+      "grid_x": 7,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0007_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0007_Y_M0004",
+      "grid_x": 7,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0007_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0007_Y_M0005",
+      "grid_x": 7,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0007_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0007_Y_M0006",
+      "grid_x": 7,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0007_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0008_Y_M0003",
+      "grid_x": 8,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0008_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0008_Y_M0004",
+      "grid_x": 8,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0008_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0008_Y_M0005",
+      "grid_x": 8,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0008_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0008_Y_M0006",
+      "grid_x": 8,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0008_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0008_Y_M0007",
+      "grid_x": 8,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0008_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0003",
+      "grid_x": 9,
+      "grid_y": -3,
+      "path": "cells/CELL_X_P0009_Y_M0003.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0004",
+      "grid_x": 9,
+      "grid_y": -4,
+      "path": "cells/CELL_X_P0009_Y_M0004.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0005",
+      "grid_x": 9,
+      "grid_y": -5,
+      "path": "cells/CELL_X_P0009_Y_M0005.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0006",
+      "grid_x": 9,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0009_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0007",
+      "grid_x": 9,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0009_Y_M0007.json"
+    },
+    {
+      "id": "CELL_X_P0009_Y_M0008",
+      "grid_x": 9,
+      "grid_y": -8,
+      "path": "cells/CELL_X_P0009_Y_M0008.json"
+    },
+    {
+      "id": "CELL_X_P0010_Y_M0006",
+      "grid_x": 10,
+      "grid_y": -6,
+      "path": "cells/CELL_X_P0010_Y_M0006.json"
+    },
+    {
+      "id": "CELL_X_P0010_Y_M0007",
+      "grid_x": 10,
+      "grid_y": -7,
+      "path": "cells/CELL_X_P0010_Y_M0007.json"
+    }
+  ],
+  "municipal_boundary_path": "boundary.json",
+  "municipal_boundary_name": "Salem",
+  "municipal_boundary_town_id": 258,
+  "municipal_boundary_source": {
+    "key": "municipal_boundary",
+    "kind": "boundary",
+    "service_url": "https://services5.arcgis.com/MzDTvcMx2K6Svy8O/ArcGIS/rest/services/MAmunicipalities/FeatureServer",
+    "layer_id": 0,
+    "layer_name": "MAmunicipalities",
+    "service_description": "The political boundary datalayer is a polygon representation of city and town boundaries created from arcs developed from survey coordinates extracted from the 68-volume Harbor and Lands Commission Town Boundary Atlas for the 351 communities (cities and towns) in Massachusetts. The Atlas was published in the early 1900's and is maintained by the Survey Section of Massachusetts Highway Department. For communities with a coastal boundary, MassGIS has collaborated with Massachusetts Water Resources Authority and the Department of Environmental Protection to complete a 1:12000 scale coastline. The boundary for the coastline was defined as being the upland side of tidal flats and rocky inter-tidal zones. Note that the 351 communities are the official municipal names, not including \"villages\" or other sections of towns. This layer contains multi-part polygons, in which islands or sections of municipalities separated by water have all been merged to create one feature per city or town. This layer is the same as TOWNSSURVEY_POLYM but with a generalized coastline for faster map display.",
+    "copyright_text": "MassGIS, MassDOT - Highway Division, MassDEP, MWRA",
+    "requested_output_crs": "EPSG:26986",
+    "source_spatial_reference": {
+      "wkid": 26986,
+      "latestWkid": 26986
+    },
+    "object_id_field": "OBJECTID",
+    "selected_fields": [
+      "OBJECTID",
+      "TOWN",
+      "TOWN_ID"
+    ],
+    "where": "TOWN_ID = 258",
+    "record_count_reported": 1,
+    "record_count_received": 1,
+    "capture_time_utc": "2026-12-09T19:52:32.258641+00:00"
+  },
+  "source_record_counts": {
+    "building": 11636,
+    "road": 2340,
+    "tree": 5508,
+    "park": 45,
+    "boundary": 1
+  },
+  "building_roofprints_excluded_outside_boundary": 161,
+  "sources": [
+    {
+      "key": "buildings",
+      "kind": "building",
+      "service_url": "https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Building_Footprints/FeatureServer",
+      "layer_id": 0,
+      "layer_name": "Building_Footprints_WGS_current",
+      "service_description": "Downloaded from MassGIS on 12/12/23, some edits made, and incorporated into Assessor Maps. The following is MassGIS Metadata: Two-dimensional roofprints of buildings (structures) throughout Massachusetts, originally interpreted from 2011-2012 ortho imagery. The data are being updated for changes based on newer aerial imagery.",
+      "copyright_text": "Rolta, MassGIS, City of Boston",
+      "source_spatial_reference": {
+        "wkid": 102100,
+        "latestWkid": 3857
+      },
+      "requested_output_crs": "EPSG:26986",
+      "object_id_field": "OBJECTID",
+      "selected_fields": [
+        "OBJECTID",
+        "STRUCT_ID",
+        "SOURCE",
+        "SOURCETYPE",
+        "SOURCEDATE",
+        "AREA_SQ_FT",
+        "LOCAL_ID",
+        "TOWN_ID"
+      ],
+      "record_count_reported": 11636,
+      "record_count_received": 11636,
+      "capture_time_utc": "2026-12-09T19:07:19.999113+00:00"
+    },
+    {
+      "key": "roads",
+      "kind": "road",
+      "service_url": "https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/SalemRoads/FeatureServer",
+      "layer_id": 0,
+      "layer_name": "Roads",
+      "service_description": "Salem road inventory",
+      "copyright_text": "City of Salem Engineering and GIS",
+      "source_spatial_reference": {
+        "wkid": 26986,
+        "latestWkid": 26986
+      },
+      "requested_output_crs": "EPSG:26986",
+      "object_id_field": "OBJECTID",
+      "selected_fields": [
+        "OBJECTID",
+        "RoadInvent",
+        "RoadSegmen",
+        "StreetName",
+        "FromStreet",
+        "ToStreetNa",
+        "AssignedLe",
+        "NumberOfPe",
+        "RightSidew",
+        "LeftSidewa",
+        "SurfaceWid",
+        "Curbs",
+        "SpeedLimit",
+        "MedianType",
+        "MedianWidt",
+        "SurfaceTyp",
+        "RouteType",
+        "UrbanType",
+        "StreetOper"
+      ],
+      "record_count_reported": 2340,
+      "record_count_received": 2340,
+      "capture_time_utc": "2026-12-09T19:07:50.733947+00:00"
+    },
+    {
+      "key": "street_trees",
+      "kind": "tree",
+      "service_url": "https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Salem_Street_Trees/FeatureServer",
+      "layer_id": 0,
+      "layer_name": "Salem_Street_Trees",
+      "service_description": " Salem Street Trees",
+      "copyright_text": "SalemGIS, Salem DPW",
+      "source_spatial_reference": {
+        "wkid": 102686,
+        "latestWkid": 2249
+      },
+      "requested_output_crs": "EPSG:26986",
+      "object_id_field": "OBJECTID",
+      "selected_fields": [
+        "OBJECTID",
+        "St_Name",
+        "Street_No",
+        "Site_Type",
+        "Tree_Name",
+        "Sci_Name",
+        "Wood_Cond",
+        "Leaf_Cond",
+        "DBH",
+        "LastUpdate"
+      ],
+      "record_count_reported": 5508,
+      "record_count_received": 5508,
+      "capture_time_utc": "2026-12-09T19:08:50.887957+00:00"
+    },
+    {
+      "key": "parks",
+      "kind": "park",
+      "service_url": "https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Salem_Parks_Details/FeatureServer",
+      "layer_id": 1,
+      "layer_name": "Salem_Parks_Detail",
+      "service_description": "Salem_Parks_Details",
+      "copyright_text": "",
+      "source_spatial_reference": {
+        "wkid": 102100,
+        "latestWkid": 3857
+      },
+      "requested_output_crs": "EPSG:26986",
+      "object_id_field": "OBJECTID_12",
+      "selected_fields": [
+        "OBJECTID_12",
+        "Name"
+      ],
+      "record_count_reported": 45,
+      "record_count_received": 45,
+      "capture_time_utc": "2026-12-09T19:09:07.921683+00:00"
+    },
+    {
+      "key": "municipal_boundary",
+      "kind": "boundary",
+      "service_url": "https://services5.arcgis.com/MzDTvcMx2K6Svy8O/ArcGIS/rest/services/MAmunicipalities/FeatureServer",
+      "layer_id": 0,
+      "layer_name": "MAmunicipalities",
+      "service_description": "The political boundary datalayer is a polygon representation of city and town boundaries created from arcs developed from survey coordinates extracted from the 68-volume Harbor and Lands Commission Town Boundary Atlas for the 351 communities (cities and towns) in Massachusetts. The Atlas was published in the early 1900's and is maintained by the Survey Section of Massachusetts Highway Department. For communities with a coastal boundary, MassGIS has collaborated with Massachusetts Water Resources Authority and the Department of Environmental Protection to complete a 1:12000 scale coastline. The boundary for the coastline was defined as being the upland side of tidal flats and rocky inter-tidal zones. Note that the 351 communities are the official municipal names, not including \"villages\" or other sections of towns. This layer contains multi-part polygons, in which islands or sections of municipalities separated by water have all been merged to create one feature per city or town. This layer is the same as TOWNSSURVEY_POLYM but with a generalized coastline for faster map display.",
+      "copyright_text": "MassGIS, MassDOT - Highway Division, MassDEP, MWRA",
+      "requested_output_crs": "EPSG:26986",
+      "source_spatial_reference": {
+        "wkid": 26986,
+        "latestWkid": 26986
+      },
+      "object_id_field": "OBJECTID",
+      "selected_fields": [
+        "OBJECTID",
+        "TOWN",
+        "TOWN_ID"
+      ],
+      "where": "TOWN_ID = 258",
+      "record_count_reported": 1,
+      "record_count_received": 1,
+      "capture_time_utc": "2026-12-09T19:52:32.258641+00:00"
+    }
+  ],
+  "known_limits": [
+    "Building polygons are roofprints; the source does not give a verified ground-contact outline or height for every building.",
+    "Road centerlines and coded road attributes do not alone provide exact curb, pavement, sidewalk, or painted-marking geometry.",
+    "Street-tree inventory coverage and maintenance dates need review.",
+    "Interior layouts and per-building façade details require separate evidence and rights review.",
+    "This snapshot is a dated source extract; refresh counts and geometry before a production release.",
+    "The 2026-12-09 compilation includes the official MassGIS Salem municipal polygon (TOWN_ID=258); roofprints are filtered by centroid against it during site packaging."
+  ],
+  "attribution": [
+    "City of Salem GIS",
+    "MassGIS",
+    "OpenStreetMap contributors (interactive tiles and optional viewport tags only)"
+  ],
+  "coverage_review": "Building, street-tree and park features are filtered by centroid against the official MassGIS Salem municipal polygon (TOWN_ID=258). The city building source TOWN_ID value is retained because it is inconsistent on some records. Roads are from the Salem municipal road service; the boundary controls the player walk area."
+}
