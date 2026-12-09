@@ -10,6 +10,7 @@ const TEX_BAYS = 4, TEX_FLOORS = 2;
 
 const WALLS_SMALL = ["#e6e1d3", "#d8cfb8", "#c29569", "#d0b989", "#7f8783", "#89916f", "#b4a497", "#5d6b73", "#3f4a44", "#8c3b33", "#c4c0ae"];
 const WALLS_LARGE = ["#8a4a3a", "#9b5745", "#7b3f33", "#a65f4b", "#b4a497", "#c4c0ae", "#7f8783"];
+const BRICK = new Set(["#8a4a3a", "#9b5745", "#7b3f33", "#a65f4b", "#8c3b33"]);
 const ROOFS = ["#3a3e42", "#51484a", "#615b52", "#4c574e", "#3c4348", "#5a4038"];
 const GREENS = ["#5f7d3e", "#6b8a45", "#4f6e38", "#7a9150", "#58763f"];
 
@@ -27,55 +28,170 @@ function canvasTex(w, h, draw, repeat = true) {
   return t;
 }
 
+// Procedural textures, drawn once at load. They multiply the per-building/per-surface vertex
+// colours, so they hold detail and shading in near-white tones.
+function noiseFill(g, w, h, seed, lo, hi, cell = 1) {           // blocky value noise in grey, lo..hi
+  const img = g.getImageData(0, 0, w, h), rr = random(seed);
+  for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
+    const v = lo + rr() * (hi - lo);
+    for (let yy = y; yy < Math.min(h, y + cell); yy++) for (let xx = x; xx < Math.min(w, x + cell); xx++) {
+      const k = (yy * w + xx) * 4; img.data[k] = img.data[k] * v / 255; img.data[k + 1] = img.data[k + 1] * v / 255; img.data[k + 2] = img.data[k + 2] * v / 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+function blotches(g, w, h, seed, n, rMin, rMax, alpha, dark = true) {
+  const rr = random(seed);
+  for (let i = 0; i < n; i++) {
+    const x = rr() * w, y = rr() * h, r = rMin + rr() * (rMax - rMin);
+    for (const [ox, oy] of [[0, 0], [-w, 0], [w, 0], [0, -h], [0, h]]) {   // wrap so the tile repeats seamlessly
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      const c = dark ? "0,0,0" : "255,255,255";
+      gr.addColorStop(0, "rgba(" + c + "," + (alpha * (0.5 + rr() * 0.5)).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + c + ",0)");
+      g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    }
+  }
+}
+function drawWindows(g, bw, bh, brick) {
+  for (let fy = 0; fy < TEX_FLOORS; fy++) for (let bx = 0; bx < TEX_BAYS; bx++) {
+    const x = bx * bw, y = fy * bh;
+    if (brick) { g.fillStyle = "#d9d2c3"; g.fillRect(x + 30, y + 16, 68, 8); }      // stone lintel
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(x + 34, y + 24, 62, 82);            // reveal shadow
+    g.fillStyle = brick ? "#ebe5d8" : "#f4efe5"; g.fillRect(x + 34, y + 22, 60, 80); // trim
+    const gx = x + 40, gy = y + 28, gw = 48, gh = 68;
+    const gr = g.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    gr.addColorStop(0, "#4a5866"); gr.addColorStop(0.45, "#25303a"); gr.addColorStop(1, "#1a2129");
+    g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+    g.fillStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + 20, gy); g.lineTo(gx, gy + 30); g.fill();
+    g.fillStyle = "#f1ece2";                                                        // 6-over-6 sash muntins
+    g.fillRect(gx, gy + gh / 2 - 2, gw, 4); g.fillRect(gx + gw / 3 - 1, gy, 2, gh); g.fillRect(gx + 2 * gw / 3 - 1, gy, 2, gh);
+    g.fillRect(gx, gy + gh / 4 - 1, gw, 2); g.fillRect(gx, gy + 3 * gh / 4 - 1, gw, 2);
+    g.fillStyle = brick ? "#d9d2c3" : "#ddd6c8"; g.fillRect(x + 30, y + 102, 68, 6); // sill
+    g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x + 30, y + 108, 68, 3);
+    if (!brick && (bx + fy) % 2 === 0) {                                            // shutters on some bays
+      g.fillStyle = "#3d4a42"; g.fillRect(x + 20, y + 22, 13, 80); g.fillRect(x + 95, y + 22, 13, 80);
+      g.fillStyle = "rgba(0,0,0,.25)"; for (let k = 0; k < 80; k += 5) { g.fillRect(x + 20, y + 22 + k, 13, 1); g.fillRect(x + 95, y + 22 + k, 13, 1); }
+    }
+  }
+}
+
 function makeTextures(anisotropy) {
-  const bw = 64, bh = 64, W = bw * TEX_BAYS, H = bh * TEX_FLOORS;
+  const bw = 128, bh = 128, W = bw * TEX_BAYS, H = bh * TEX_FLOORS;
   const r = random(7);
   const lit = [];
   for (let i = 0; i < TEX_BAYS * TEX_FLOORS; i++) lit.push(r() < 0.55);
-  const facade = canvasTex(W, H, (g) => {
+  const facade = canvasTex(W, H, (g) => {                  // painted clapboard siding
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "rgba(0,0,0,.07)";                        // clapboard/brick coursing
-    for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 1);
-    for (let fy = 0; fy < TEX_FLOORS; fy++) for (let bx = 0; bx < TEX_BAYS; bx++) {
-      const x = bx * bw, y = fy * bh;
-      g.fillStyle = "#f1ece2"; g.fillRect(x + 17, y + 11, 30, 40);  // trim
-      g.fillStyle = "#28313a"; g.fillRect(x + 20, y + 14, 24, 34);  // glass
-      g.fillStyle = "#f1ece2"; g.fillRect(x + 31, y + 14, 2, 34); g.fillRect(x + 20, y + 29, 24, 2); // muntins
-      g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x + 21, y + 15, 9, 13);
-      g.fillStyle = "#cfc8ba"; g.fillRect(x + 15, y + 51, 34, 3);  // sill
+    const rr = random(21);
+    for (let y = 0; y < H; y += 10) {
+      const t = 0.94 + rr() * 0.06;
+      g.fillStyle = "rgba(0,0,0," + (1 - t).toFixed(3) + ")"; g.fillRect(0, y, W, 10);
+      const gr = g.createLinearGradient(0, y, 0, y + 10);
+      gr.addColorStop(0, "rgba(0,0,0,.26)"); gr.addColorStop(0.18, "rgba(255,255,255,.18)"); gr.addColorStop(1, "rgba(0,0,0,.04)");
+      g.fillStyle = gr; g.fillRect(0, y, W, 10);
     }
+    noiseFill(g, W, H, 22, 236, 255, 2);
+    for (let x = 0; x < W; x += bw) { g.fillStyle = "rgba(0,0,0,.06)"; g.fillRect(x, 0, 2, H); }
+    drawWindows(g, bw, bh, false);
+  });
+  const brick = canvasTex(W, H, (g) => {                   // running-bond brick with light mortar
+    g.fillStyle = "#e9e3d8"; g.fillRect(0, 0, W, H);
+    const rr = random(31);
+    for (let y = 0; y < H; y += 6) {
+      const off = (y / 6) % 2 ? 8 : 0;
+      for (let x = -off; x < W; x += 16) {
+        const v = 0.78 + rr() * 0.22, c = Math.round(255 * v);
+        g.fillStyle = "rgb(" + c + "," + Math.round(c * (0.96 + rr() * 0.04)) + "," + Math.round(c * (0.93 + rr() * 0.05)) + ")";
+        g.fillRect(x + 1, y + 1, 14, 4);
+      }
+    }
+    blotches(g, W, H, 32, 40, 10, 40, 0.08);
+    noiseFill(g, W, H, 33, 225, 255, 1);
+    drawWindows(g, bw, bh, true);
   });
   const glow = canvasTex(W, H, (g) => {
     g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     for (let fy = 0; fy < TEX_FLOORS; fy++) for (let bx = 0; bx < TEX_BAYS; bx++) {
       if (!lit[fy * TEX_BAYS + bx]) continue;
-      const x = bx * bw, y = fy * bh;
-      g.fillStyle = (bx + fy) % 3 ? "#ffcf86" : "#ffe2b0"; g.fillRect(x + 20, y + 14, 24, 34);
-      g.fillStyle = "#000"; g.fillRect(x + 31, y + 14, 2, 34); g.fillRect(x + 20, y + 29, 24, 2);
+      const x = bx * bw, y = fy * bh, gx = x + 40, gy = y + 28, gw = 48, gh = 68;
+      const gr = g.createRadialGradient(gx + gw / 2, gy + gh * 0.6, 4, gx + gw / 2, gy + gh * 0.6, gh * 0.7);
+      gr.addColorStop(0, (bx + fy) % 3 ? "#ffd99a" : "#fff0cf"); gr.addColorStop(1, "#d98b3c");
+      g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+      g.fillStyle = "#000";
+      g.fillRect(gx, gy + gh / 2 - 2, gw, 4); g.fillRect(gx + gw / 3 - 1, gy, 2, gh); g.fillRect(gx + 2 * gw / 3 - 1, gy, 2, gh);
+      g.fillRect(gx, gy + gh / 4 - 1, gw, 2); g.fillRect(gx, gy + 3 * gh / 4 - 1, gw, 2);
+      if ((bx * 3 + fy) % 4 === 0) { g.fillStyle = "rgba(60,30,10,.55)"; g.fillRect(gx, gy, gw * 0.42, gh); }   // half-drawn curtain
     }
   });
-  const roof = canvasTex(64, 64, (g) => {
-    g.fillStyle = "#fff"; g.fillRect(0, 0, 64, 64);
+  const roof = canvasTex(128, 128, (g) => {                // staggered asphalt/slate shingles
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 128);
     const rr = random(11);
-    for (let y = 0; y < 64; y += 8) {
-      g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(0, y + 7, 64, 1);
-      for (let x = (y / 8) % 2 ? 0 : 8; x < 64; x += 16) { g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x, y, 1, 8); }
-      for (let x = 0; x < 64; x += 4) { const v = rr() * 0.12; g.fillStyle = "rgba(0,0,0," + v.toFixed(3) + ")"; g.fillRect(x, y, 4, 7); }
+    for (let y = 0; y < 128; y += 12) {
+      let x = (y / 12) % 2 ? -8 : 0;
+      while (x < 128) {
+        const w = 12 + Math.floor(rr() * 10), v = 0.72 + rr() * 0.28;
+        g.fillStyle = "rgba(0,0,0," + (1 - v).toFixed(3) + ")"; g.fillRect(x, y, w - 1, 11);
+        g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x + w - 1, y, 1, 11);
+        x += w;
+      }
+      const gr = g.createLinearGradient(0, y, 0, y + 12);
+      gr.addColorStop(0, "rgba(255,255,255,.12)"); gr.addColorStop(0.8, "rgba(0,0,0,.05)"); gr.addColorStop(1, "rgba(0,0,0,.45)");
+      g.fillStyle = gr; g.fillRect(0, y, 128, 12);
     }
+    blotches(g, 128, 128, 12, 10, 6, 18, 0.12);
+    noiseFill(g, 128, 128, 13, 210, 255, 1);
+  });
+  const asphalt = canvasTex(256, 256, (g) => {             // aggregate speckle, tar patches, a few cracks
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+    blotches(g, 256, 256, 41, 18, 20, 60, 0.09);
+    blotches(g, 256, 256, 42, 12, 12, 40, 0.1, false);
+    noiseFill(g, 256, 256, 43, 212, 255, 1);
+    noiseFill(g, 256, 256, 44, 238, 255, 3);
+    const rr = random(45);
+    g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      let x = rr() * 256, y = rr() * 256; g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 8; k++) { x += (rr() - 0.5) * 30; y += (rr() - 0.3) * 22; g.lineTo(x, y); }
+      g.stroke();
+    }
+  });
+  const sidewalk = canvasTex(256, 256, (g) => {            // poured concrete slabs, ~1.3 m
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+    const rr = random(51);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const v = 0.9 + rr() * 0.1; g.fillStyle = "rgba(0,0,0," + (1 - v).toFixed(3) + ")";
+      g.fillRect(i * 85.33, j * 85.33, 85.33, 85.33);
+    }
+    blotches(g, 256, 256, 52, 14, 10, 34, 0.08);
+    noiseFill(g, 256, 256, 53, 222, 255, 1);
+    g.fillStyle = "rgba(0,0,0,.4)";
+    for (let k = 0; k < 3; k++) { g.fillRect(Math.round(k * 85.33), 0, 2, 256); g.fillRect(0, Math.round(k * 85.33), 256, 2); }
+  });
+  const grass = canvasTex(256, 256, (g) => {               // mottled turf with short blade strokes
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+    blotches(g, 256, 256, 61, 26, 16, 50, 0.16);
+    blotches(g, 256, 256, 62, 16, 10, 30, 0.1, false);
+    const rr = random(63);
+    for (let i = 0; i < 2600; i++) {
+      const x = rr() * 256, y = rr() * 256, l = 2 + rr() * 4, a = (rr() - 0.5) * 0.8;
+      g.strokeStyle = rr() < 0.5 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.12)";
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y - Math.cos(a) * l); g.stroke();
+    }
+    noiseFill(g, 256, 256, 64, 228, 255, 1);
   });
   const grain = canvasTex(64, 64, (g) => {
     const img = g.createImageData(64, 64), rr = random(5);
     for (let i = 0; i < img.data.length; i += 4) { const v = 215 + rr() * 40; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
     g.putImageData(img, 0, 0);
   });
-  for (const t of [facade, glow, roof, grain]) t.anisotropy = anisotropy;
+  for (const t of [facade, brick, glow, roof, grain, asphalt, sidewalk, grass]) t.anisotropy = anisotropy;
   const radial = canvasTex(64, 64, (g) => {
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   });
   radial.wrapS = radial.wrapT = THREE.ClampToEdgeWrapping; radial.colorSpace = THREE.SRGBColorSpace;
-  return { facade, glow, roof, grain, radial };
+  return { facade, brick, glow, roof, grain, asphalt, sidewalk, grass, radial };
 }
 
 export function makeMaterials(anisotropy = 1) {
@@ -83,10 +199,12 @@ export function makeMaterials(anisotropy = 1) {
   return {
     tex,
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
+    wallsBrick: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.brick, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
+    sidewalks: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.sidewalk }),
     roofs: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.roof, side: THREE.DoubleSide }),
-    ground: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain }),
+    ground: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.asphalt }),
     trees: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    terrain: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 }),
+    terrain: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grass, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 }),
     water: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain }),
     // street lamps: iron posts, lanterns that glow after dark, light pools on the street and halos in the air
     posts: new THREE.MeshLambertMaterial({ color: 0x24262a, flatShading: true }),
@@ -416,18 +534,18 @@ function addLamps(cell, lines, H, posts, lanterns, pools, halos) {
 // Build all meshes for a cell. H(x, z) gives terrain height (m, NAVD88) anywhere loaded.
 export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   const stride = opts.stride || 1, sea = opts.sea ?? 0, seg = 2;
-  const walls = new Geo(), roofs = new Geo(), ground = new Geo();
+  const walls = new Geo(), bricks = new Geo(), roofs = new Geo(), ground = new Geo(), sideG = new Geo();
   const group = new THREE.Group();
   group.name = "cell " + gx + "," + gy;
   const terrainMeshes = buildTerrainMeshes(cell, mats, boundary, H, stride, sea);
   for (const m of terrainMeshes) group.add(m);
   if (!cell.terrain) addFlatGround(ground, gx, gy, boundary);
-  const walk = rgb("#a19d93"), asphalt = rgb("#45474b");
+  const walk = rgb("#a19d93"), asphalt = rgb("#55575c");
   const lines = cell.roads.map(rd => densify(rd.pts, seg));
   cell.roads.forEach((rd, i) => {
     const w = rd.width / 2;                         // sidewalks sit outside the carriageway, never under it
-    if (rd.sideL) addRibbon(ground, lines[i], [w + rd.sideL, w], 0.2, walk, 4, H);
-    if (rd.sideR) addRibbon(ground, lines[i], [-w, -w - rd.sideR], 0.2, walk, 4, H);
+    if (rd.sideL) addRibbon(sideG, lines[i], [w + rd.sideL, w], 0.2, walk, 4, H);
+    if (rd.sideR) addRibbon(sideG, lines[i], [-w, -w - rd.sideR], 0.2, walk, 4, H);
     addRibbon(ground, lines[i], [w, 0, -w], 0.24, asphalt, 5, H);
   });
 
@@ -435,16 +553,16 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   for (const b of cell.buildings) {
     const r = random(hash(b.id));
     const pal = b.area > 650 ? WALLS_LARGE : WALLS_SMALL;
-    const wallC = rgb(pal[Math.floor(r() * pal.length)]);
+    const wallHex = pal[Math.floor(r() * pal.length)], wallC = rgb(wallHex), wg = BRICK.has(wallHex) ? bricks : walls;
     const roofC = rgb(ROOFS[Math.floor(r() * ROOFS.length)]);
     let gmin = Infinity, gmax = -Infinity, gsum = 0;
     for (const [x, z] of b.ring) { const h = H(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); gsum += h; }
     const gmean = gsum / b.ring.length, top = Math.max(gmean + b.h, gmax + 2.6), base = gmin - 0.6;
-    addWalls(walls, b, wallC, base, top, H);
+    addWalls(wg, b, wallC, base, top, H);
     let pitched = false;
     if (b.area < 520 && b.ring.length <= 12) {
       const box = orientedBox(b.ring);
-      if (box && b.area / box.area > 0.8 && r() < 0.9) { addPitchedRoof(walls, roofs, b, box, wallC, roofC, r() < 0.35, top); pitched = true; }
+      if (box && b.area / box.area > 0.8 && r() < 0.9) { addPitchedRoof(wg, roofs, b, box, wallC, roofC, r() < 0.35, top); pitched = true; }
     }
     if (!pitched) addFlatRoof(roofs, b, rgb(ROOFS[0], 0.9 + r() * 0.2), top);
     colliders.push({ ring: b.ring, box: b.box, top, base });
@@ -453,7 +571,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   const posts = new Geo(), lanterns = new Geo(), pools = new Geo();
   const haloGeo = addLamps(cell, lines, H, posts, lanterns, pools);
   // cast: buildings, lamps, trees; receive: everything solid
-  for (const [geo, mat, cast] of [[ground, mats.ground, false], [walls, mats.walls, true], [roofs, mats.roofs, true], [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]]) {
+  for (const [geo, mat, cast] of [[ground, mats.ground, false], [sideG, mats.sidewalks, false], [walls, mats.walls, true], [bricks, mats.wallsBrick, true], [roofs, mats.roofs, true], [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]]) {
     if (!geo || geo.empty) continue;
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools; group.add(m);
   }

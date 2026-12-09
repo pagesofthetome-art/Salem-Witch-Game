@@ -9,7 +9,7 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
   - 3 × 3 cells of 256 m each.
   - Pixel ratio 1, no MSAA.
   - About five draw calls per cell: ground and roads, walls, roofs, and instanced trees.
-- If the frame rate stays under about 28 fps, the render resolution drops automatically, to 60% at the lowest.
+- Resolution is not lowered automatically (quality first). Choose a lower preset if a device struggles.
 
 | Preset | Cells loaded | Fog end | Max pixel ratio |
 |---|---|---|---|
@@ -58,6 +58,22 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - Flat-patch water detection can occasionally catch a very level paved lot.
   - Where no terrain cell is loaded you see the sea plane. That includes open harbour, which is correct, but also far inland beyond the 512 m buffer.
 
+## Textures
+
+All textures are drawn procedurally at load. They hold detail in near-white tones and multiply each surface's colour.
+
+| Texture | Size | Content |
+|---|---|---|
+| Clapboard façade | 512 × 256 | Painted siding with board shadows, 6-over-6 sash windows, trim, sills, louvred shutters |
+| Brick façade | 512 × 256 | Running-bond brick, varied tones, stone lintels |
+| Window glow | 512 × 256 | Warm lit panes, some with half-drawn curtains; matches both façades |
+| Roof | 128² | Staggered shingles |
+| Asphalt | 256² | Aggregate, patches, cracks |
+| Sidewalk | 256² | 1.3 m concrete slabs |
+| Grass | 256² | Mottled turf with blade strokes; tints the terrain |
+
+Brick-coloured buildings use the brick façade; the others use clapboard. Anisotropic filtering: Low 1×, Medium 8×, High 16× (capped by the GPU).
+
 ## Time and weather (`sky.js`)
 
 - **Clock:** starts at the real local time in Salem on first visit, then runs at 24× (one game day per real hour).
@@ -80,7 +96,7 @@ Splitting the renderer into these files is meant to let data, model and UI work 
 - **Lighting:**
   - Sun/moon directional light with a **dynamic shadow map** that follows the player. Medium: 1024², ±55 m; High: 2048², ±95 m. It is snapped to shadow texels so edges don't shimmer.
   - Buildings, trees, lamp posts and the avatar cast shadows. Shadows soften away under cloud and fog, and turn into faint moon shadows at night.
-  - ACES filmic tone mapping, with exposure that adapts from day to night.
+  - Neutral tone mapping, which keeps texture contrast in bright sun, with exposure that adapts from day to night.
   - Baked ambient occlusion darkens the bottom ~1.6 m of every wall.
   - Fog picks up sunlight in the sun's direction (golden-hour haze, matched by the sky dome). In fog weather, mist pools in low ground near sea level.
   - Wet roads, terrain and roofs darken and reflect the sky, with a sun glint.

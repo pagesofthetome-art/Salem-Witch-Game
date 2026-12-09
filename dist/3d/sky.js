@@ -8,7 +8,7 @@
 //   with month-weighted odds and blended over 1.5 game hours. Reloading shows the same weather.
 // - Snow cover and wet streets accumulate and melt/dry from the recent weather and temperature.
 // - Lighting: sun/moon directional light with a shadow map that follows the player (Medium/High),
-//   ACES tone mapping, sun-scattered fog, low-lying mist, wet-street sheen, street lamps at night.
+//   Neutral tone mapping, sun-scattered fog, low-lying mist, wet-street sheen, street lamps at night.
 // Low stays at the D3D8-class floor: flat sky colour, no shadows; particles are one draw each.
 import * as THREE from "three";
 
@@ -342,8 +342,8 @@ export class Sky {
     if (surf) this.surfaces.push({ u, snowK, wetK });
   }
   attach(mats, extra = []) {
-    this.patch(mats.terrain, 0.95, 0.18); this.patch(mats.ground, 0.55, 0.4); this.patch(mats.roofs, 0.9, 0.25); this.patch(mats.trees, 0.45, 0.1);
-    for (const m of [mats.walls, mats.water, mats.posts, mats.lanterns, ...extra]) this.patch(m);
+    this.patch(mats.terrain, 0.95, 0.18); this.patch(mats.ground, 0.55, 0.4); this.patch(mats.sidewalks, 0.75, 0.3); this.patch(mats.roofs, 0.9, 0.25); this.patch(mats.trees, 0.45, 0.1);
+    for (const m of [mats.walls, mats.wallsBrick, mats.water, mats.posts, mats.lanterns, ...extra]) this.patch(m);
     this.mats = mats;
   }
 
@@ -496,8 +496,8 @@ export class Sky {
     ctx.hemi.groundColor.copy(COL.gNight).lerp(COL.gDay, day).lerp(COL.snow.clone().multiplyScalar(0.5 * bright), this.snow * 0.6);
     ctx.hemi.intensity = (lerp(1.25, 1.0, day) * (1 + 0.65 * cloud * day) + F * 3) * (this.lite ? lerp(1.0, 0.9, day) : 1);
     if (ctx.renderer) {
-      ctx.renderer.toneMapping = this.lite ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
-      ctx.renderer.toneMappingExposure = lerp(1.7, 1.05, day) + F * 0.4;
+      ctx.renderer.toneMapping = this.lite ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+      ctx.renderer.toneMappingExposure = lerp(1.45, 1.0, day) + F * 0.4;
     }
 
     // fog closes in for sea fog, rain and especially snow
@@ -511,7 +511,7 @@ export class Sky {
     const lamps = clamp01(1 - smooth(0.2, 0.55, day) + 0.6 * cloud * precip * day);
     if (this.mats) {
       const M = this.mats;
-      M.walls.emissiveIntensity = 0.95 * (1 - smooth(0.25, 0.75, day)) + 0.25 * cloud * precip * day;
+      M.walls.emissiveIntensity = M.wallsBrick.emissiveIntensity = 0.95 * (1 - smooth(0.25, 0.75, day)) + 0.25 * cloud * precip * day;
       M.lanterns.emissiveIntensity = 1.8 * lamps;
       M.pools.opacity = 0.5 * lamps * (1 + 0.6 * this.wet) * (1 - 0.5 * this.snow) + 0.0;
       M.pools.visible = lamps > 0.01;

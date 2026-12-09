@@ -11,8 +11,8 @@ const MOBILE = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i
 // fine: cells within this ring use every 2 m terrain node; others use 4 m (-1 = never).
 const QUALITY = {
   low: { label: "Low", radius: 1, fine: -1, fog: [55, 230], pr: 1, aniso: 1 },
-  medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 1.5, aniso: 2 },
-  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2, aniso: 4 }
+  medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 2, aniso: 8 },
+  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 }
 };
 const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
 
@@ -27,7 +27,7 @@ try {
   throw e;
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
@@ -356,8 +356,7 @@ function frame() {
   // adaptive resolution: drop render scale if the phone can't hold ~30 fps
   frames++; fpsTimer += dt;
   state.fpsEma += ((1 / Math.max(dt, 1e-3)) - state.fpsEma) * 0.05;
-  if (state.fpsEma < 28 && !state.buildQueue.length) { state.slowTime += dt; if (state.slowTime > 2.5 && state.prScale > 0.6) { state.prScale *= 0.85; state.slowTime = 0; applyQuality(); } }
-  else state.slowTime = 0;
+  // (No automatic resolution drop: quality first. Pick a lower preset if a device struggles.)
   if (fpsTimer >= 1) { fpsShown = Math.round(frames / fpsTimer); frames = 0; fpsTimer = 0; }
   hudTimer -= dt;
   if (hudTimer <= 0) {
