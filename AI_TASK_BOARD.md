@@ -9,7 +9,7 @@ Update this file when claiming or completing a lane. Give every worker a separat
 | City-cell coverage, water, and collision | `ai/city-walkability` | Ready | Review municipal mask and streamed GIS layers across Salem. |
 | Mobile frame rate and controls | `ai/mobile-performance` | Ready | Check Android and desktop behavior; report device/browser. |
 | Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | Good first refactor to reduce merge conflicts and let model/data/UI work happen in separate files. |
-| Task-board coordination and docs | `ai/collaboration-docs` | In progress | Shared workflow established with this import. |
+| Task-board coordination and docs | `ai/collaboration-docs` | Done | Initial workflow and review template are on main. |
 
 ## Assignment format
 
