@@ -34,6 +34,10 @@
 - PR #10 remains open with 609 changed files and a dirty merge state, including a terrain-data expansion. Review that separately from the playable renderer.
 - Keep the Canvas code and `dist/3d/` in separate lanes; use unique branches and PRs to `main`.
 
+## Mesh counters follow-up
+
+A separate branch adds the latest frame's submitted triangle and draw-call totals to the lower-left status plaque. These are Three.js renderer-wide counts, not unique per-building budgets or visible-pixel counts. The code change is pending review and has not been deployed to the current Site version 6.
+
 ## Geographic accuracy
 
 Building footprints, road features, street-tree points, parks, and the municipal outline come from public GIS layers. Building heights, roofs, façades, windows, and tree shapes are procedural estimates, not surveyed per-building 3D models. There are no verified property floorplans or complete interiors in this build.

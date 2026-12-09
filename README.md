@@ -6,7 +6,7 @@ A browser-playable, low-poly Salem map with real GIS building footprints and wal
 
 This public GitHub repository is the shared collaboration source. Start with [AGENTS.md](AGENTS.md), then use a separate branch and pull request for each AI or contributor. The quick-start handoff is [docs/AI_ONBOARDING.md](docs/AI_ONBOARDING.md); detailed workflow is in [CONTRIBUTING.md](CONTRIBUTING.md), and parallel task lanes are listed in [AI_TASK_BOARD.md](AI_TASK_BOARD.md).
 
-The current renderer is a single Canvas 2D script in `dist/game.js`; the app shell and controls are in `dist/index.html`. The Site hosting manifest is `.openai/hosting.json`. The code is static and has no build step today.
+The Site root remains a Canvas 2D fallback in `dist/`. A separate Three.js/WebGL 2 renderer is integrated in `dist/3d/` and uses the shared GIS cells in `dist/data/salem/`. Its private 3D preview is at https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/. The Site hosting manifest is `.openai/hosting.json`; the code is static and has no compile step.
 
 ## Play
 

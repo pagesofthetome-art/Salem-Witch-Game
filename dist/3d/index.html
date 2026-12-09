@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101824;color:var(--in
 .controls{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(560px,46vw)}
 button{font:inherit;font-size:14px;color:var(--ink);background:var(--slate);border:1px solid #6d675f;border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-.status{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:rgba(18,24,33,.6);padding:5px 10px;border-radius:6px;pointer-events:none}
+.status{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--muted);background:rgba(18,24,33,.72);padding:6px 10px;border:1px solid rgba(201,162,94,.28);border-radius:6px;pointer-events:none;max-width:min(420px,calc(100vw - 24px))}.status-copy{display:flex;flex-direction:column;gap:1px;line-height:1.3}.status-copy small{font-size:11px;color:#d2c7b3}
 .dot{width:8px;height:8px;border-radius:50%;background:#d1aa68;flex:none}.dot.ready{background:#92bf8e}.dot.error{background:#d18378}
 .hint{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:13px;color:var(--muted);background:rgba(18,24,33,.6);padding:5px 10px;border-radius:6px;pointer-events:none}
 #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(236,228,212,.4);background:rgba(18,24,33,.35);display:none;pointer-events:none}
@@ -53,16 +53,17 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
   <button id="homeBtn" type="button">Downtown</button>
   <button id="helpBtn" type="button" aria-label="Help">?</button>
 </div>
-<div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Starting…</span></div>
+<div class="status" title="Latest frame renderer totals"><span class="dot" id="statusDot"></span><div class="status-copy"><span id="statusText">Starting…</span><small id="meshStats">Preparing mesh counters…</small></div></div>
 <div class="hint">WASD to walk · Shift to jog · drag to look</div>
 <div id="stick"><div id="knob"></div></div>
 <div id="loading"><div><h1>Salem, on foot</h1><p id="loadMessage">Loading the city GIS snapshot…</p><div class="track"><div id="bar"></div></div></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="card">
   <h2 id="helpTitle">Salem 3D renderer (preview)</h2>
-  <p>This is a WebGL renderer for the Salem map. It reads the same bundled GIS cells as the Canvas 2D preview.</p>
+  <p>This is a WebGL renderer for the Salem map. It reads the same bundled GIS cells as the Canvas 2D preview. The lower-left plaque shows submitted triangle and draw-call totals for the latest rendered frame.</p>
   <ul>
     <li><b>Walk:</b> WASD or arrow keys, Shift to jog (1.35 m/s walking, 2.7 m/s jogging). On a phone, put your left thumb down anywhere on the left side to get a joystick and push it all the way to jog; drag on the right to look.</li>
     <li><b>Quality:</b> Low is the minimum: Direct3D 8.1-era graphics (textured, vertex-lit, fogged, no shadows) with one ring of 256 m cells. Medium and High draw farther and sharper. If the frame rate drops below about 30 fps, the resolution goes down automatically.</li>
+    <li><b>Mesh counts:</b> Triangles and draw calls are renderer-wide frame totals. They are not per-building polygon counts and do not measure only visible pixels.</li>
     <li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Areas outside the municipal boundary are drawn as flat, unmapped ground.</li>
   </ul>
   <button id="closeHelp" type="button">Back to the street</button>

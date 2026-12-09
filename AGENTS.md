@@ -9,7 +9,7 @@ Read this file before changing the game. The user wants multiple AI collaborator
 - Live playable preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
 - The preview remains owner-only. Do not change its audience.
 - The Site is still bound to its original `cloudflare_artifact` repository and project ID. That repository is a deployment mirror; GitHub is the shared source for collaboration.
-- Current published Site version: 5. Site mirror commit: `17cfaa39a6a7efd0acb727fedcee85cebb291c7e`.
+- Current published Site version: 6. Site mirror commit: `f34c1f3438aff590a8e9946bb4f91783f4f353f3`. The owner-only 3D route is `/3d/`; the root route remains the Canvas fallback.
 - The current app is static HTML and JavaScript. It plays in a browser on Android and PC; it is not an APK or EXE.
 
 ## Parallel work rules
@@ -17,7 +17,7 @@ Read this file before changing the game. The user wants multiple AI collaborator
 1. When onboarding an AI, give it one issue and one unique branch using [docs/AI_ONBOARDING.md](docs/AI_ONBOARDING.md). Before work, fetch the newest `main` and read this file, the task board, and the current code.
 2. Give each AI/contributor a distinct task and branch, for example `ai/building-models`, `ai/city-streaming`, or `ai/mobile-performance`.
 3. Keep work on topic branches. Open a pull request to `main`; do not push directly to `main`.
-4. Work in parallel when tasks touch separate files or modules. The current renderer and GIS logic are concentrated in `dist/game.js`, so two AIs editing that file at once can conflict. Coordinate ownership or make a focused source-module split before parallel edits there.
+4. Work in parallel when tasks touch separate files or modules. The Canvas renderer and its GIS logic remain concentrated in `dist/game.js`, so two AIs editing that file at once can conflict. The separate Three.js route lives in `dist/3d/` and shares map cells in `dist/data/salem/`; give active work in that route its own branch and coordinate shared-file changes.
 5. Merge one reviewed pull request at a time. Rebase/update remaining branches from the new `main` before merging.
 6. Update `AI_TASK_BOARD.md` with the assigned branch and state when taking or finishing a task. Do not have two workers claim the same lane.
 7. In each pull request, identify edited files, GIS sources, which details are measured versus estimated, phone/desktop impact, what was checked, and any missing visual review.
@@ -32,7 +32,7 @@ Focus on Salem's mapped buildings, model variety, accurate walkable streets, col
 - City footprints and street lines are source GIS geometry.
 - Public municipal boundary, street-tree, and hydrography layers are queried for city extent, trees, and water when available.
 - Building height/story attributes are used when present; otherwise heights and façade details are procedural estimates.
-- The current renderer is lightweight Canvas 2D with projected low-poly shapes, not a full 3D engine.
+- The Site root uses lightweight Canvas 2D projected low-poly shapes. A separate Three.js/WebGL 2 route at `/3d/` builds real depth-tested meshes; neither route contains surveyed per-building 3D models.
 - Public GIS endpoints can be unavailable or incomplete; preserve the sample fallback and do not describe estimates as surveyed facts.
 
 ## Publishing

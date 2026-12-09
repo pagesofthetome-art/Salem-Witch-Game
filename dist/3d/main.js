@@ -301,6 +301,8 @@ function frame() {
     $("coords").textContent = heading() + " · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
     let n = 0; for (const c of state.cells.values()) n += c.count;
     $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
+    const info = renderer.info.render;
+    $("meshStats").textContent = Number(info.triangles || 0).toLocaleString() + " triangles · " + Number(info.calls || 0).toLocaleString() + " draw calls";
   }
 }
 

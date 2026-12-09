@@ -22,6 +22,8 @@ The root route preserves the Canvas 2D prototype. The new `/3d/` route uses Thre
 
 The 3D route reads the existing Salem GIS cell dataset in `dist/data/salem/`. Footprints, road features, trees, parks, and municipal boundary come from public GIS layers. Building heights, roof forms, façades, windows, and tree forms remain estimates. The preview has no verified per-building 3D survey or complete interiors.
 
+A follow-up branch adds live submitted-triangle and draw-call counts to the lower-left 3D HUD. The counters are renderer-wide frame totals, not per-building polygon counts. The HUD change has not yet been published to the Site.
+
 ## Parallel AI coordination
 
 Use `AI_TASK_BOARD.md` and GitHub Issues with isolated branches and PRs. PR #12 integrated the renderer core. PR #10 remains open in a dirty merge state with 609 changed files, including a terrain-data expansion; review that separately before merging.
