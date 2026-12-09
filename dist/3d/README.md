@@ -31,10 +31,23 @@ Splitting the renderer into these files is meant to let data, model and UI work 
 ## Terrain
 
 - **Source:** USGS 3DEP bare-earth DEM. Over Salem it is built from the 1 m lidar survey MA_CentralEastern_2021. Heights are NAVD88 metres.
-- **Capture:** `tools/snapshot_salem_terrain.py` fetches the DEM at 2 m. Each 4 m node gets a [1 2 1] weighted average of the 3 × 3 pixels around it, and the result goes to `dist/data/salem/terrain/`:
-  - 595 cells: the city plus a 512 m buffer.
-  - About 12 KB per cell, 7 MB in total.
-- **Phones:** Low quality uses every second node (8 m spacing).
+- **Capture:** `tools/snapshot_salem_terrain.py` fetches the DEM and keeps every 2 m point sample, unfiltered. The result goes to `dist/data/salem/terrain/` as row-delta-coded centimetres:
+  - 594 cells: the city plus a 512 m buffer.
+  - 129 × 129 nodes per cell, about 47 KB per cell, 28 MB in total.
+- **Level of detail:** cells near you use every 2 m node; farther cells use every second node (4 m). The mesh swaps as you walk.
+  - Low (phone default): 4 m everywhere.
+  - Medium: 2 m in your cell and the 8 around it.
+  - High: 2 m out to two cells away.
+- **Walking on slopes:** speed follows Tobler's hiking function, normalised to 1 on the flat: about 0.6× up a 10% grade, slightly faster on a gentle descent. Climbs steeper than 45° (ledges, retaining walls) block you. The HUD shows the grade ahead.
+- **Checked against the 1 m lidar** in five test cells (downtown, Gallows Hill, Winter Island, the Willows, North River):
+  - Height RMSE 0.02–0.03 m.
+  - Peaks and dips match.
+  - Slope distribution matches to the 99th percentile.
+  - The earlier 4 m filtered grid shaved up to 1.8 m off narrow dips and flattened the steepest slopes by 3–4°.
+- **Scale is 1:1:**
+  - Coordinates are Massachusetts State Plane metres (EPSG:26986). That projection's scale error over the city is about −20 ppm, about 14 cm across 7 km.
+  - The boundary polygon covers 21.0 km² (8.1 sq mi), which matches the Census land area.
+  - Building footprint areas match the city's `area_sq_ft` field (median ratio 1.000).
 - **Water:** the lidar flattens each water body to a single elevation. Pixels in exactly-flat patches of at least 600 m² are marked as water.
   - The sea plane sits at the flattened harbour surface, −1.63 m NAVD88. That reflects the tide on the survey day, not mean sea level.
   - Inland ponds and rivers get their own flat surfaces at their own levels.
@@ -69,11 +82,11 @@ Splitting the renderer into these files is meant to let data, model and UI work 
 
 ## Preview hosts with file limits
 
-`python3 tools/stage_artifact.py 3d OUT_DIR` packs the 310 cell files into 31 chunk files and adds a fetch shim. Use it for hosts that limit the number of files per upload. The Site build uses `dist/` unchanged.
+`python3 tools/stage_artifact.py 3d OUT_DIR` packs the 310 map cells and 594 terrain cells into 81 chunk files (4 × 4 cells each) and adds a fetch shim. Use it for hosts that limit the number of files per upload. The Site build uses `dist/` unchanged.
 
 ## Single-file download
 
-`python3 tools/build_single_file.py [OUT.html]` builds `build/salem-3d-standalone.html`, about 7 MB. It holds the bundled code, three.js, and all map and terrain data, gzip-compressed and embedded.
+`python3 tools/build_single_file.py [OUT.html]` builds `build/salem-3d-standalone.html`, about 12.7 MB. It holds the bundled code, three.js, and all map and terrain data, gzip-compressed and embedded. Terrain heights are packed as raw binary so the 2 m grid fits under the 16 MB limit of a hosted page.
 
 - It opens straight from disk, with no server or network needed.
 - It needs esbuild and a browser with DecompressionStream: Chrome/Edge 80+, Firefox 113+, Safari 16.4+.

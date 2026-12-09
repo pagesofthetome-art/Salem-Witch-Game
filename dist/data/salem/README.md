@@ -18,7 +18,7 @@ Buildings are clipped by a centroid-in-city check; source values are retained wh
 `terrain/` holds a bare-earth elevation snapshot from the USGS 3DEP DEM: 1 m lidar source (MA_CentralEastern_2021), NAVD88 metres.
 
 - One file per 256 m cell, covering the city plus a 512 m buffer.
-- Each file holds 65 × 65 node heights at 4 m spacing, plus a mask of hydro-flattened water nodes.
+- Each file holds 129 × 129 node heights at 2 m spacing: unfiltered point samples of the DEM, in centimetres, row-delta coded. It also holds a mask of hydro-flattened water nodes.
 - `terrain/index.json` records provenance, the flattened sea-surface value and the cell list.
 - Regenerate with `tools/snapshot_salem_terrain.py`. The Canvas 2D preview does not read these files.
 

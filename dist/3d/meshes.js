@@ -274,8 +274,8 @@ function inRing(ring, x, z) {
 // Lidar heightfield for one cell (indexed grid, smooth normals, colour by slope / shore / park / city line),
 // plus flat water surfaces for hydro-flattened ponds and rivers above sea level.
 function buildTerrain(t, stride, boundary, parks, H, sea) {
-  const n = t.n, m = Math.floor((n - 1) / stride) + 1, st = t.step * stride;
-  const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), colr = new Float32Array(m * m * 3), uv = new Float32Array(m * m * 2);
+  const n = t.n, m = Math.floor((n - 1) / stride) + 1, st = t.step * stride, V = m * m + 4 * m;   // + skirt vertices
+  const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), colr = new Float32Array(V * 3), uv = new Float32Array(V * 2);
   const grass = rgb("#6c7556"), rock = rgb("#77746a"), shore = rgb("#8d8468"), park = rgb("#668a45"), bed = rgb("#3e4c46");
   const parkBoxes = parks.map(p => ({ ring: p.rings[0], holes: p.rings.slice(1), box: p.rings[0].reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [Infinity, Infinity, -Infinity, -Infinity]) }));
   const hAt = (i, j) => t.h[Math.min(n - 1, j) * n + Math.min(n - 1, i)];
@@ -301,8 +301,24 @@ function buildTerrain(t, stride, boundary, parks, H, sea) {
     if (!boundary.contains(x, z)) for (let q = 0; q < 3; q++) c[q] = c[q] * 0.8 + 0.035;   // beyond the city line
     colr.set(c, k * 3);
   }
-  const idx = new (m * m > 65535 ? Uint32Array : Uint16Array)((m - 1) * (m - 1) * 6);
+  // Skirts: a 2 m curtain hanging from each cell edge hides hairline gaps where a neighbour uses another detail level.
+  const edges = [[0, 0, 1, 0], [0, m - 1, 1, 0], [0, 0, 0, 1], [m - 1, 0, 0, 1]];
+  edges.forEach(([i0, j0, di, dj], e) => {
+    for (let s = 0; s < m; s++) {
+      const src = (j0 + dj * s) * m + (i0 + di * s), k = m * m + e * m + s;
+      pos.set([pos[src * 3], pos[src * 3 + 1] - 2, pos[src * 3 + 2]], k * 3);
+      nor.set(nor.subarray(src * 3, src * 3 + 3), k * 3); colr.set(colr.subarray(src * 3, src * 3 + 3), k * 3); uv.set(uv.subarray(src * 2, src * 2 + 2), k * 2);
+    }
+  });
+  const idx = new (V > 65535 ? Uint32Array : Uint16Array)((m - 1) * (m - 1) * 6 + 4 * (m - 1) * 12);
   let o = 0;
+  edges.forEach(([i0, j0, di, dj], e) => {
+    for (let s = 0; s < m - 1; s++) {
+      const a = (j0 + dj * s) * m + (i0 + di * s), b = (j0 + dj * (s + 1)) * m + (i0 + di * (s + 1));
+      const c = m * m + e * m + s, d = c + 1;
+      idx.set([a, c, b, b, c, d, a, b, c, b, d, c], o); o += 12;          // both windings: visible from either side
+    }
+  });
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) {
     const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
     idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d;
@@ -324,18 +340,25 @@ function buildTerrain(t, stride, boundary, parks, H, sea) {
   return { geo, water };
 }
 
+// Terrain + inland-water meshes for one cell at a given node stride (1 = 2 m, 2 = 4 m).
+export function buildTerrainMeshes(cell, mats, boundary, H, stride, sea) {
+  if (!cell.terrain) return [];
+  const t = buildTerrain(cell.terrain, stride, boundary, cell.parks, H, sea), out = [];
+  const tm = new THREE.Mesh(t.geo, mats.terrain); tm.matrixAutoUpdate = false; out.push(tm);
+  if (!t.water.empty) { const wm = new THREE.Mesh(t.water.build(), mats.water); wm.matrixAutoUpdate = false; out.push(wm); }
+  for (const m of out) m.updateMatrixWorld(true);
+  return out;
+}
+
 // Build all meshes for a cell. H(x, z) gives terrain height (m, NAVD88) anywhere loaded.
 export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
-  const stride = opts.stride || 1, sea = opts.sea ?? 0, seg = 4 * stride;
+  const stride = opts.stride || 1, sea = opts.sea ?? 0, seg = 2;
   const walls = new Geo(), roofs = new Geo(), ground = new Geo();
   const group = new THREE.Group();
   group.name = "cell " + gx + "," + gy;
-  let waterGeo = null;
-  if (cell.terrain) {
-    const t = buildTerrain(cell.terrain, stride, boundary, cell.parks, H, sea);
-    const tm = new THREE.Mesh(t.geo, mats.terrain); tm.matrixAutoUpdate = false; group.add(tm);
-    waterGeo = t.water;
-  } else addFlatGround(ground, gx, gy, boundary);
+  const terrainMeshes = buildTerrainMeshes(cell, mats, boundary, H, stride, sea);
+  for (const m of terrainMeshes) group.add(m);
+  if (!cell.terrain) addFlatGround(ground, gx, gy, boundary);
   const walk = rgb("#a19d93"), asphalt = rgb("#45474b");
   const lines = cell.roads.map(rd => densify(rd.pts, seg));
   cell.roads.forEach((rd, i) => {
@@ -364,7 +387,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     colliders.push({ ring: b.ring, box: b.box, top, base });
   }
 
-  for (const [geo, mat] of [[ground, mats.ground], [walls, mats.walls], [roofs, mats.roofs], [waterGeo, mats.water]]) {
+  for (const [geo, mat] of [[ground, mats.ground], [walls, mats.walls], [roofs, mats.roofs]]) {
     if (!geo || geo.empty) continue;
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; group.add(m);
   }
@@ -381,7 +404,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     group.add(inst);
   }
   group.updateMatrixWorld(true);
-  return { group, colliders, trees: cell.trees.map(t => [t.x, t.z]), roads: cell.roads, count: cell.buildings.length };
+  return { group, colliders, trees: cell.trees.map(t => [t.x, t.z]), roads: cell.roads, count: cell.buildings.length, terrainMeshes, stride, cell };
 }
 
 export function disposeGroup(group) {

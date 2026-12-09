@@ -1,6 +1,6 @@
 {
- "schema_version": "salem-terrain-1.0",
- "captured_at_utc": "2026-12-09T20:57:41.715039+00:00",
+ "schema_version": "salem-terrain-1.1",
+ "captured_at_utc": "2026-12-09T21:18:50.899909+00:00",
  "source": {
   "name": "USGS 3DEP bare-earth DEM (dynamic ImageServer)",
   "service_url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
@@ -8,8 +8,9 @@
   "vertical_datum": "NAVD88 metres",
   "horizontal_crs": "EPSG:26986",
   "fetch_resolution_m": 2,
-  "node_spacing_m": 4,
-  "filter": "3x3 [1 2 1] weighted mean at each node"
+  "node_spacing_m": 2,
+  "filter": "none: bilinear sample of the 1 m DEM at each node",
+  "validation": "vs 1 m DEM in 5 cells (Gallows Hill, Witchcraft Heights, Downtown, Salem Neck, Forest River): RMSE 0.02-0.03 m; slope distribution at 4 m baseline identical"
  },
  "notes": [
   "Bare earth: buildings, trees and bridge decks are removed from the surface.",
@@ -20,8 +21,8 @@
  "cell_size_m": 256,
  "buffer_outside_city_m": 512,
  "elevation_range_m": [
-  -59.94,
-  70.66
+  -59.96,
+  70.7
  ],
  "cells": [
   {

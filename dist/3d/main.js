@@ -1,17 +1,19 @@
 // Salem 3D — scene, streaming, input, collision and HUD.
 import * as THREE from "three";
 import { SalemData, CELL_SIZE, cellIndex, cellKey, sampleTerrain } from "./data.js";
-import { makeMaterials, buildCell, disposeGroup } from "./meshes.js";
+import { makeMaterials, buildCell, buildTerrainMeshes, disposeGroup } from "./meshes.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
 const MOBILE = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
 // Low is the floor: Direct3D 8.1-class look (vertex colour × texture, fog, no shadows).
+// fine: cells within this ring use every 2 m terrain node; others use 4 m (-1 = never).
 const QUALITY = {
-  low: { label: "Low", radius: 1, fog: [55, 230], pr: 1, aniso: 1 },
-  medium: { label: "Medium", radius: 2, fog: [90, 380], pr: 1.5, aniso: 2 },
-  high: { label: "High", radius: 3, fog: [140, 620], pr: 2, aniso: 4 }
+  low: { label: "Low", radius: 1, fine: -1, fog: [55, 230], pr: 1, aniso: 1 },
+  medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 1.5, aniso: 2 },
+  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2, aniso: 4 }
 };
+const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
 const DAY = { sky: 0xb8c4c9, hemi: [0xdfe8ee, 0x5d5a4a, 1.6], sun: [0xfff1dc, 1.9], glow: 0 };
 const NIGHT = { sky: 0x101824, hemi: [0x50628a, 0x1d1b15, 0.9], sun: [0x8fa4d6, 0.45], glow: 0.95 };
 
@@ -128,11 +130,27 @@ function queueCell(k, cx, cy, cell) {
   if (cell.terrain) state.terrain.set(k, cell.terrain);      // available to neighbours before meshing
   state.buildQueue.push({ k, cx, cy, cell });
 }
+function wantedStride(cx, cy) {
+  const f = QUALITY[state.quality].fine, d = Math.max(Math.abs(cx - cellIndex(state.player.x)), Math.abs(cy - cellIndex(state.player.z)));
+  return d <= f ? 1 : 2;
+}
+function relod() {                     // swap one cell's terrain mesh to the detail level its distance calls for
+  for (const c of state.cells.values()) {
+    if (!c.cell.terrain) continue;
+    const want = wantedStride(c.gx, c.gy);
+    if (want === c.stride) continue;
+    for (const m of c.terrainMeshes) { c.group.remove(m); m.geometry.dispose(); }
+    c.terrainMeshes = buildTerrainMeshes(c.cell, state.mats, state.data.boundary, (x, z) => heightAt(x, z, c.cell.terrain), want, state.data.sea);
+    for (const m of c.terrainMeshes) c.group.add(m);
+    c.stride = want;
+    return;
+  }
+}
 function buildOne() {
-  const job = state.buildQueue.shift(); if (!job) return;
+  const job = state.buildQueue.shift(); if (!job) return relod();
   if (state.cells.has(job.k)) return;
   const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
-  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: state.quality === "low" ? 2 : 1, sea: state.data.sea });
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea });
   built.gx = job.cx; built.gy = job.cy;
   state.cells.set(job.k, built); scene.add(built.group);
 }
@@ -187,7 +205,12 @@ function move(dx, dz) {
   const p = state.player, next = { x: p.x + dx, z: p.z + dz };
   pushOut(next); pushOut(next);
   const B = state.data.boundary, sea = state.data.sea;
-  const ok = (x, z) => B.contains(x, z) && !waterAt(x, z) && heightAt(x, z) > sea + 0.35;   // stay on dry land
+  const h0 = heightAt(p.x, p.z);
+  const ok = (x, z) => {                                                       // dry land, not a cliff face
+    if (!B.contains(x, z) || waterAt(x, z)) return false;
+    const h = heightAt(x, z), d = Math.hypot(x - p.x, z - p.z);
+    return h > sea + 0.35 && (h - h0) <= MAX_CLIMB * Math.max(d, 0.02);
+  };
   if (ok(next.x, next.z)) { p.x = next.x; p.z = next.z; return; }
   if (ok(next.x, p.z)) p.x = next.x; else if (ok(p.x, next.z)) p.z = next.z;
 }
@@ -278,8 +301,12 @@ function frame() {
   const jog = k.has("ShiftLeft") || k.has("ShiftRight") || Math.hypot(state.stick.x, state.stick.y) > 0.92;
   if (mag > 0.05) {
     if (mag > 1) { fx /= mag; fz /= mag; mag = 1; }
-    const sp = (jog ? JOG : WALK) * dt, s = Math.sin(p.yaw), c = Math.cos(p.yaw);
-    move((fx * c - fz * s) * sp, (-fx * s - fz * c) * sp);
+    const s = Math.sin(p.yaw), c = Math.cos(p.yaw), dx = fx * c - fz * s, dz = -fx * s - fz * c, dl = Math.hypot(dx, dz) || 1;
+    // Tobler's hiking function, normalised to 1 on the flat: ~0.6x at a 10% climb, ~1.1x on a gentle descent
+    const grade = (heightAt(p.x + dx / dl, p.z + dz / dl) - heightAt(p.x, p.z));
+    const tobler = Math.min(1.15, Math.max(0.3, Math.exp(-3.5 * Math.abs(grade + 0.05)) / Math.exp(-3.5 * 0.05)));
+    const sp = (jog ? JOG : WALK) * tobler * dt;
+    move(dx * sp, dz * sp);
     state.bob += dt * (jog ? 11 : 7.5) * mag;
   }
   const bobY = Math.sin(state.bob) * (jog ? 0.045 : 0.025);
@@ -323,7 +350,8 @@ function frame() {
   if (hudTimer <= 0) {
     hudTimer = 0.4;
     $("place").textContent = nearestStreet();
-    $("coords").textContent = heading() + " · elev " + gy.toFixed(1) + " m · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
+    const ahead = heightAt(p.x + fwdX * 2, p.z + fwdZ * 2) - heightAt(p.x - fwdX * 2, p.z - fwdZ * 2);
+    $("coords").textContent = heading() + " · elev " + gy.toFixed(1) + " m · grade " + Math.round(ahead / 4 * 100) + "% · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
     let n = 0; for (const c of state.cells.values()) n += c.count;
     $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
   }

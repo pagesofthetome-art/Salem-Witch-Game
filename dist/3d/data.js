@@ -148,8 +148,17 @@ export class Boundary {
 // Bare-earth terrain for one 256 m cell: n x n node heights (metres, NAVD88) at `step` spacing,
 // row j at z = z0 + j*step, column i at x = x0 + i*step; `w` marks hydro-flattened water nodes.
 export function decodeTerrain(raw) {
-  const n = raw.nodes, bin = atob(raw.height_cm_int16_le_b64), h = new Float32Array(n * n);
-  for (let k = 0; k < n * n; k++) { let v = bin.charCodeAt(2 * k) | (bin.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; h[k] = v / 100; }
+  const n = raw.nodes, delta = !!raw.height_cm_delta_int16_le_b64;
+  const bin = atob(delta ? raw.height_cm_delta_int16_le_b64 : raw.height_cm_int16_le_b64), h = new Float32Array(n * n);
+  const cm = new Int32Array(n * n);
+  for (let k = 0; k < n * n; k++) { let v = bin.charCodeAt(2 * k) | (bin.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; cm[k] = v; }
+  if (delta) {                 // v[0,0] absolute; column 0 deltas go down, others go along the row
+    for (let j = 0; j < n; j++) {
+      if (j > 0) cm[j * n] += cm[(j - 1) * n];
+      for (let i = 1; i < n; i++) cm[j * n + i] += cm[j * n + i - 1];
+    }
+  }
+  for (let k = 0; k < n * n; k++) h[k] = cm[k] / 100;
   const wb = atob(raw.water_bits_le_b64), w = new Uint8Array(n * n);
   for (let k = 0; k < n * n; k++) w[k] = (wb.charCodeAt(k >> 3) >> (k & 7)) & 1;
   return { x0: raw.origin_xz_m[0], z0: raw.origin_xz_m[1], step: raw.step_m, n, h, w, min: raw.min_m, max: raw.max_m };

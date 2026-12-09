@@ -2,8 +2,8 @@
 """Build the 3D renderer as ONE self-contained HTML file (code, three.js, map and terrain data).
 
 The page needs no server and no network: open it straight from disk, a phone's file manager,
-or any static host. Map data is gzip-compressed and base64-embedded, then unpacked in the
-browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+), and a fetch
+or any static host. Map data is gzip-compressed and base64-embedded (terrain heights as raw
+binary, so the 2 m lidar grid fits under 16 MB), then unpacked in the browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+), and a fetch
 shim answers the renderer's `data/salem/...` requests from memory.
 
 Requires esbuild (npm i -g esbuild, or pass --esbuild PATH).
@@ -30,15 +30,23 @@ SHIM = r"""
   const ready = (async () => {
     if (!("DecompressionStream" in window)) throw Error("This browser cannot unpack the embedded map (needs DecompressionStream).");
     const bin = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
-    const text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    return JSON.parse(text);
+    const buf = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const n = new DataView(buf.buffer).getUint32(0, true);
+    return { files: JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + n))), blob: buf.subarray(4 + n) };
   })();
+  const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+  const body = (pack, v) => {             // terrain cells: re-attach their binary fields as base64
+    if (typeof v === "string") return v;
+    const o = Object.assign({}, v.m);
+    for (const [k, off, len] of v.b) o[k] = b64(pack.blob.subarray(off, off + len));
+    return JSON.stringify(o);
+  };
   const realFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     const url = String(input && input.url || input), m = url.match(/data\/salem\/(.+?)(\?.*)?$/);
     if (!m) return realFetch(input, init);
-    return ready.then(files => files[m[1]] != null
-      ? new Response(files[m[1]], { status: 200, headers: { "Content-Type": "application/json" } })
+    return ready.then(pack => pack.files[m[1]] != null
+      ? new Response(body(pack, pack.files[m[1]]), { status: 200, headers: { "Content-Type": "application/json" } })
       : new Response("{}", { status: 404 }));
   };
 })();
@@ -57,7 +65,7 @@ def main():
         "--alias:three=./" + str((DIST / "3d" / "vendor" / "three.module.min.js").relative_to(ROOT)), "--log-level=warning",
     ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
-    files = {}
+    files, blob = {}, bytearray()
     for name in ("manifest.json", "boundary.json"):
         files[name] = (DATA / name).read_text()
     for cell in json.loads(files["manifest.json"])["cells"]:
@@ -66,8 +74,12 @@ def main():
     if tindex.exists():
         files["terrain/index.json"] = tindex.read_text()
         for cell in json.loads(files["terrain/index.json"])["cells"]:
-            files[cell["path"]] = (DATA / cell["path"]).read_text()
-    raw = json.dumps(files, separators=(",", ":")).encode()
+            meta, bins = json.loads((DATA / cell["path"]).read_text()), []
+            for k in [k for k in meta if k.endswith("_b64")]:
+                b = base64.b64decode(meta.pop(k)); bins.append([k, len(blob), len(b)]); blob += b
+            files[cell["path"]] = {"m": meta, "b": bins}
+    head = json.dumps(files, separators=(",", ":")).encode()
+    raw = len(head).to_bytes(4, "little") + head + bytes(blob)
     packed = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode()
 
     html = (DIST / "3d" / "index.html").read_text()
