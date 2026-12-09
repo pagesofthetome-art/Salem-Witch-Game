@@ -9,7 +9,7 @@ Update this file when claiming or completing a lane. Give every worker a separat
 | City-cell coverage, water, and collision | `ai/city-walkability` | Ready | [Coverage issue #5](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/5); review boundary, 256 m cells, and water/collision behavior. |
 | Mobile frame rate and controls | `ai/mobile-performance` | Ready | Queue after renderer modularization to avoid editing the same file concurrently. Check Android/desktop behavior and report device/browser. |
 | Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | [Renderer modularization issue #1](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/1); first refactor to reduce merge conflicts across map, model, and UI work. |
-| Task-board coordination and docs | `docs/ai-contributor-onboarding-20261209` | Review — issue #7 | Adds [AI onboarding](docs/AI_ONBOARDING.md), copyable worker prompt, and issue/PR templates. |
+| Task-board coordination and docs | `docs/ai-contributor-onboarding-20261209` | Done — PR #8 | Adds [AI onboarding](docs/AI_ONBOARDING.md), copyable worker prompt, and issue/PR templates. |
 | Android and desktop runtime decision | `ai/platform-decision` | Ready | [Runtime/vertical-slice issue #3](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/3). |
 | Drive asset catalog and rights metadata | `ai/asset-catalog` | Ready | [Asset catalog issue #2](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/2); catalog links and provenance before importing art. |
 | Future NPC/RPG data contract | `ai/npc-schedule-schema` | Ready | [Future-scope issue #4](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/4); engine-neutral design only for this issue. |
