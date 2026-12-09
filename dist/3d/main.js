@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { SalemData, CELL_SIZE, cellIndex, cellKey, sampleTerrain } from "./data.js";
 import { makeMaterials, buildCell, buildTerrainMeshes, disposeGroup } from "./meshes.js";
+import { Sky } from "./sky.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
@@ -14,8 +15,6 @@ const QUALITY = {
   high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2, aniso: 4 }
 };
 const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
-const DAY = { sky: 0xb8c4c9, hemi: [0xdfe8ee, 0x5d5a4a, 1.6], sun: [0xfff1dc, 1.9], glow: 0 };
-const NIGHT = { sky: 0x101824, hemi: [0x50628a, 0x1d1b15, 0.9], sun: [0x8fa4d6, 0.45], glow: 0.95 };
 
 function setStatus(msg, state) { $("statusText").textContent = msg; $("statusDot").className = "dot" + (state ? " " + state : ""); }
 
@@ -36,7 +35,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(-0.45, 1, 0.3);
 scene.add(hemi, sun);
-scene.fog = new THREE.Fog(DAY.sky, 90, 380);
+scene.fog = new THREE.Fog(0xb8c4c9, 90, 380);
 
 // Sea plane at the lidar's hydro-flattened sea surface (moved under the player each frame).
 // Where no terrain cell is loaded (open harbour, or far beyond the city) this plane is what you see.
@@ -58,7 +57,7 @@ const avatar = new THREE.Group();
 }
 
 const state = {
-  data: null, mats: null, quality: MOBILE ? "low" : "medium", night: false, third: false,
+  data: null, mats: null, quality: MOBILE ? "low" : "medium", third: false,
   player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
   look: { id: null, x: 0, y: 0 }, cells: new Map(), terrain: new Map(), groundY: 0, pending: new Set(), buildQueue: [], ready: false,
   prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
@@ -69,20 +68,14 @@ try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.q
 function applyQuality() {
   const q = QUALITY[state.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * state.prScale);
-  scene.fog.near = q.fog[0]; scene.fog.far = q.fog[1];
+  if (state.sky) state.sky.setQuality(state.quality);
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
   if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
   $("qualityBtn").textContent = "Quality: " + q.label;
   resize();
 }
-function applyLighting() {
-  const L = state.night ? NIGHT : DAY;
-  scene.background = new THREE.Color(L.sky); scene.fog.color.set(L.sky);
-  hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2];
-  sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
-  if (state.mats) state.mats.walls.emissiveIntensity = L.glow;
-  outside.material.color.set(state.night ? 0x18242f : 0x45677f);
-  $("nightBtn").textContent = state.night ? "Day" : "Night";
+function updateSkyButtons() {
+  $("weatherBtn").textContent = "Weather: " + state.sky.modeLabel();
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -254,7 +247,8 @@ function endPointer(e) {
 view.addEventListener("pointerup", endPointer); view.addEventListener("pointercancel", endPointer);
 
 $("viewBtn").onclick = () => { state.third = !state.third; $("viewBtn").textContent = state.third ? "First person" : "Third person"; };
-$("nightBtn").onclick = () => { state.night = !state.night; applyLighting(); };
+$("timeBtn").onclick = () => { state.sky.skip(2); };
+$("weatherBtn").onclick = () => { state.sky.cycleMode(); updateSkyButtons(); };
 $("qualityBtn").onclick = () => {
   const order = ["low", "medium", "high"]; state.quality = order[(order.indexOf(state.quality) + 1) % 3]; state.prScale = 1;
   try { localStorage.setItem("salem3d.quality", state.quality); } catch (e) { }
@@ -335,6 +329,7 @@ function frame() {
   }
   if (state.debugCam) { const d = state.debugCam; camera.position.set(d[0], d[1], d[2]); camera.lookAt(d[3], d[4], d[5]); }
   outside.position.set(p.x, state.data.sea + 0.25, p.z);
+  state.sky.update(dt, { camera, sun, hemi, fog: scene.fog, outside, baseFog: QUALITY[state.quality].fog, viewHeight: renderer.domElement.height });
 
   streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
   buildOne();
@@ -353,6 +348,7 @@ function frame() {
     const ahead = heightAt(p.x + fwdX * 2, p.z + fwdZ * 2) - heightAt(p.x - fwdX * 2, p.z - fwdZ * 2);
     $("coords").textContent = heading() + " · elev " + gy.toFixed(1) + " m · grade " + Math.round(ahead / 4 * 100) + "% · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
     let n = 0; for (const c of state.cells.values()) n += c.count;
+    $("sky").textContent = state.sky.label();
     $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
   }
 }
@@ -364,7 +360,8 @@ async function boot() {
     setStatus("Loading Salem map index…");
     state.data = await new SalemData(base).init();
     state.mats = makeMaterials(1);
-    applyQuality(); applyLighting();
+    state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats);
+    applyQuality(); updateSkyButtons();
     Object.assign(state.player, state.data.spawn);
     const want = wantedCells();
     let done = 0;

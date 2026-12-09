@@ -58,6 +58,30 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - Flat-patch water detection can occasionally catch a very level paved lot.
   - Where no terrain cell is loaded you see the sea plane. That includes open harbour, which is correct, but also far inland beyond the 512 m buffer.
 
+## Time and weather (`sky.js`)
+
+- **Clock:** starts at the real local time in Salem on first visit, then runs at 24× (one game day per real hour).
+  - It is saved in `localStorage` (`salem3d.sky`) and keeps running while the page is closed.
+  - **+2 h** skips ahead.
+  - The calendar advances one day per game day, so the seasons turn over about every 15 real days.
+- **Sun and moon:** solar position for 42.52° N, with daylight saving time. The moon follows its phase (synodic month from a known new moon), and moonlight scales with illumination.
+- **Weather:** automatic weather is a deterministic function of game time, so a reload shows the same sky.
+  - Fronts arrive in 6-game-hour slots and blend over 1.5 game hours.
+  - Odds come from Salem's monthly climate: clear, cloudy, sea fog (spring and early summer), rain, and storms (summer thunderstorms; nor'easters in winter).
+  - Temperature follows Salem/Beverly monthly normals, with a daily cycle and day-to-day swings. Precipitation turns to sleet and snow near freezing.
+  - **Weather** forces Clear, Cloudy, Fog, Rain, Snow or Storm, or returns to Auto.
+- **Effects:**
+  - Sky colour, fog distance and colour, sun/moon light, and lit windows at dusk and in gloomy weather.
+  - GPU-animated rain streaks and snowflakes, with wind slant.
+  - Lightning flashes in warm storms.
+  - Snow cover that builds up and melts with temperature, and wet, darker streets that dry over a few game hours.
+- **Cost:**
+  - Rain and snow are one draw call each, animated in the vertex shader.
+  - Medium and High add a sky dome with procedural clouds, sun disc, moon and stars.
+  - Low skips the dome and uses a flat sky colour, so the phone floor keeps its frame rate (about 45 fps in the Pixel 7 emulation, the same as before weather).
+- **Estimated, not measured:** the weather sequence is simulated from climate odds, not a forecast or historical record. Temperatures are normals plus random variation.
+- **Debugging:** `salem3d.sky.saved.mode = "snow"`, `salem3d.sky.snow = 0.8`, `salem3d.sky.skip(6)`.
+
 ## Measured vs estimated
 
 - **From source GIS:**
