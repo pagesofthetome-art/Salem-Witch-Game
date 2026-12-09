@@ -24,7 +24,7 @@
 - Main preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
 - 3D preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/
 - Published Site version: 6, deployment succeeded from Site-mirror commit `f34c1f3438aff590a8e9946bb4f91783f4f353f3`.
-- Site project ID: `appgprj_6b199f801d4c8191b41d01415a362ade`.
+- Site project ID: `appgprj_6b199f801d4c8191aa5a0b75b81dc995`.
 - Keep the Site owner-only.
 
 ## Parallel AI work
