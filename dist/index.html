@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101116">
+  <title>Salem Site Atlas 3D — Walkable Prototype</title>
+  <meta name="description" content="Explore a streamed, GIS-backed Salem map in a browser-playable low-poly prototype.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root{color-scheme:dark;--ink:#f1e9dc;--muted:#b1a99d;--panel:#15161b;--panel2:#202127;--edge:#46434a;--brass:#d7bd86;--brick:#b56b56;--green:#9cae88;--sky:#9ba8a6}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;background:#101116;color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;color:inherit}button:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+    #app{position:fixed;inset:0;overflow:hidden;background:linear-gradient(#98a9ab 0%,#b5b6a7 38%,#383b37 100%)}
+    #sceneCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    .topbar{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:linear-gradient(180deg,rgba(12,13,17,.9),rgba(12,13,17,.0));pointer-events:none}
+    .brand,.top-actions{pointer-events:auto}.brand-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:var(--brass)}.brand h1{font:500 clamp(20px,3vw,30px)/1.05 Georgia,serif;margin:5px 0 0;letter-spacing:.01em}.brand-sub{font-size:13px;color:#e4ddd0;margin-top:5px}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.ui-btn{border:1px solid #77716e;background:rgba(18,19,24,.78);padding:10px 13px;border-radius:8px;min-height:42px;cursor:pointer;backdrop-filter:blur(8px);transition:background .15s,border-color .15s}.ui-btn:hover{background:#2b2a2c;border-color:var(--brass)}.ui-btn.primary{background:#a75e4c;border-color:#d28a72;color:white}.ui-btn.primary:hover{background:#be725d}.ui-btn.small{padding:7px 10px;min-height:36px;font-size:14px}
+    .info-card{position:absolute;z-index:4;left:20px;top:126px;max-width:320px;padding:13px 15px;border:1px solid rgba(225,216,199,.28);border-radius:10px;background:rgba(17,18,22,.78);backdrop-filter:blur(9px);box-shadow:0 12px 30px #0004}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}.info-card h2{font:500 19px/1.2 Georgia,serif;margin:5px 0 6px}.info-card p{font-size:13px;color:#d2cabd;margin:0}.status-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}.status-dot{width:8px;height:8px;border-radius:50%;background:#d1aa68;box-shadow:0 0 8px currentColor;flex:none}.status-dot.ready{background:#92bf8e}.status-dot.error{background:#d18378}
+    .hud-right{position:absolute;z-index:4;right:20px;top:126px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}.mini-wrap{width:178px;height:178px;border:1px solid #d0c5b3;border-radius:10px;overflow:hidden;background:#181a1d;box-shadow:0 10px 32px #0007}.mini-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#e9ddc8;padding:7px 9px 0}.mini-wrap canvas{width:100%;height:calc(100% - 25px);display:block}.legend{font-size:12px;color:#e3dccf;background:#17181dc9;padding:8px 10px;border-radius:8px;border:1px solid #5b5651;max-width:220px;text-align:right}
+    .touch-pad{position:absolute;z-index:5;left:18px;bottom:max(22px,env(safe-area-inset-bottom));display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;touch-action:none}.touch-pad button{border-radius:10px;background:#15161bd9;border:1px solid #8c8375;font-size:19px;touch-action:none}.touch-pad button:active{background:#7e5748}.touch-pad .up{grid-column:2;grid-row:1}.touch-pad .left{grid-column:1;grid-row:2}.touch-pad .down{grid-column:2;grid-row:2}.touch-pad .right{grid-column:3;grid-row:2}
+    .bottom-note{position:absolute;z-index:3;right:20px;bottom:20px;max-width:380px;font-size:12px;color:#eee6d7;background:#101116bb;border:1px solid #4d4946;border-radius:8px;padding:8px 10px;pointer-events:none}
+    #atlasView{position:absolute;inset:0;z-index:6;display:none;background:#111}.atlas-head{position:absolute;z-index:1000;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#17181de8;border:1px solid #53505a;border-radius:10px;padding:11px 13px;box-shadow:0 8px 24px #0007}.atlas-head strong{font:500 18px Georgia,serif}.atlas-head span{font-size:12px;color:var(--muted);display:block}.atlas-actions{display:flex;gap:8px}.atlas-map{position:absolute;inset:0;background:#222}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#201e25;color:#eee6d7}.leaflet-popup-content{font-size:14px}
+    #loading{position:absolute;z-index:8;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#101116,#25242a);transition:opacity .3s}.loading-box{text-align:center;max-width:440px;padding:25px}.loading-mark{font:italic 30px Georgia,serif;color:var(--brass)}.loading-bar{height:4px;width:min(300px,70vw);margin:18px auto;background:#45434a;border-radius:4px;overflow:hidden}.loading-bar:after{content:"";display:block;height:100%;width:40%;background:var(--brick);animation:load 1.3s infinite ease-in-out}@keyframes load{from{transform:translateX(-110%)}to{transform:translateX(270%)}}
+    .modal{position:absolute;z-index:9;inset:0;display:none;place-items:center;background:#050609b8;padding:20px}.modal-card{max-width:560px;border:1px solid #6d655b;background:#1a1b21;border-radius:14px;padding:22px;box-shadow:0 20px 60px #000b}.modal-card h2{font:500 24px Georgia,serif;margin:0 0 10px;color:var(--brass)}.modal-card p,.modal-card li{color:#d6d0c5;font-size:14px}.modal-card ul{padding-left:20px}.modal-card .ui-btn{margin-top:10px}
+    .hidden{display:none!important}
+    @media(max-width:760px){.topbar{padding:12px 12px;align-items:flex-start}.brand h1{font-size:21px}.brand-sub{font-size:12px}.top-actions{gap:5px}.ui-btn{padding:8px 9px;min-height:38px;font-size:14px}.info-card{top:108px;left:12px;right:12px;max-width:none;padding:10px 12px}.info-card h2{font-size:17px}.info-card p{font-size:12px}.hud-right{right:12px;top:auto;bottom:18px;align-items:flex-end}.mini-wrap{width:135px;height:145px}.legend{max-width:160px;font-size:11px}.touch-pad{display:grid}.bottom-note{right:12px;bottom:170px;left:12px;max-width:none;font-size:11px;text-align:center}.atlas-head{top:8px;left:8px;right:8px;padding:8px 10px}.atlas-head strong{font-size:16px}.atlas-head span{max-width:170px}.atlas-actions{gap:5px}}
+  </style>
+</head>
+<body>
+  <main id="app" aria-label="Salem Site Atlas 3D game prototype">
+    <canvas id="sceneCanvas" aria-label="Walkable low-poly Salem map"></canvas>
+    <header class="topbar">
+      <div class="brand"><div class="brand-kicker">Salem Site Atlas · City-scale prototype</div><h1>Walk the living map</h1><div class="brand-sub">A walkable map built from Salem city GIS</div></div>
+      <div class="top-actions">
+        <button class="ui-btn small" id="cameraBtn" type="button" aria-label="Switch camera view">Third person</button>
+        <button class="ui-btn small" id="cycleBtn" type="button">Night cycle</button>
+        <button class="ui-btn small" id="styleBtn" type="button">Remix façades</button>
+        <button class="ui-btn primary" id="atlasBtn" type="button">Open city atlas</button>
+      </div>
+    </header>
+    <section class="info-card" aria-live="polite">
+      <div class="eyebrow">Salem, Massachusetts · streamed map</div>
+      <h2>Walk the streets of Salem</h2>
+      <p>Move with WASD or the touch pad at 1.35 m/s; hold Shift to jog at 2.7 m/s. Drag to look around. Building footprints, mapped street trees, roads and water guide the walkable area; new 256 m map cells load as you travel across Salem. Heights and façade details are still generated estimates.</p>
+      <div class="status-row"><span class="status-dot" id="statusDot"></span><span id="statusText">Connecting to Salem GIS…</span></div>
+    </section>
+    <aside class="hud-right" aria-label="Map and control tips">
+      <div class="mini-wrap"><div class="mini-label">Local minimap</div><canvas id="miniMap" width="300" height="260" aria-label="Minimap with player position"></canvas></div>
+      <div class="legend">1.35 m/s walk · Shift jog 2.7 m/s · drag to look</div>
+    </aside>
+    <div class="touch-pad" aria-label="Movement controls">
+      <button class="up" data-key="KeyW" aria-label="Move forward">▲</button><button class="left" data-key="KeyA" aria-label="Move left">◀</button><button class="down" data-key="KeyS" aria-label="Move backward">▼</button><button class="right" data-key="KeyD" aria-label="Move right">▶</button>
+    </div>
+    <div class="bottom-note">The walkable map follows Salem’s municipal boundary and streams public GIS cells as you travel. Footprints, roads, street trees and mapped water come from source layers; building heights, roof forms and façade details remain generated estimates, not verified surveys.</div>
+    <section id="atlasView" aria-label="Salem city atlas">
+      <div class="atlas-head"><div><strong>Salem city atlas</strong><span>OpenStreetMap base · City of Salem building footprints · click the map to move</span></div><div class="atlas-actions"><button class="ui-btn small" id="centerBtn" type="button">Center player</button><button class="ui-btn small" id="closeAtlasBtn" type="button">Back to game</button></div></div>
+      <div class="atlas-map" id="atlasMap"></div>
+    </section>
+    <section id="loading" role="status"><div class="loading-box"><div class="loading-mark">Salem is taking shape</div><div id="loadMessage">Loading the 3D renderer and public map data…</div><div class="loading-bar"></div><div style="font-size:12px;color:#aaa;margin-top:10px">An internet connection is needed for live GIS and map tiles.</div></div></section>
+    <section class="modal" id="helpModal" aria-modal="true" role="dialog" aria-labelledby="helpTitle"><div class="modal-card"><h2 id="helpTitle">A walkable map prototype</h2><p>The city map loads Salem GIS buildings, streets, street trees and mapped water in nearby cells. The low-poly building shells follow source footprints; measured heights and complete façade surveys are not available for every building.</p><ul><li>Use WASD or the on-screen pad to walk at 1.35 m/s. Hold Shift to jog at 2.7 m/s; a 1 km route takes about 12 minutes walking or 6 minutes jogging.</li><li>Drag the scene to look. Switch between first-person and third-person views.</li><li>Use the city atlas to inspect Salem and click inside the municipal boundary to travel to a nearby walkable point.</li><li>“Remix façades” changes the procedural palette. “Night cycle” changes the lighting.</li></ul><p>The map streams across Salem’s municipal boundary. Building heights and façade styles are generated where source attributes do not provide measurements; interiors and verified façade-by-façade models are not included yet.</p><button class="ui-btn primary" id="closeHelpBtn" type="button">Return to Salem</button></div></section>
+  </main>
+  <script src="./game.js" defer></script>
+</body>
+</html>
