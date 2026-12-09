@@ -18,4 +18,4 @@ Serve the repository root over HTTP and open `http://localhost:8000/dist/3d/`; E
 
 ## Review still needed
 
-No browser smoke test, visual review, or target-device profile was run for the HUD change. Check the route on Android and desktop: movement, collision, cell loading, camera, touch input, Salem alignment, and HUD behavior. Record device, browser, quality preset, resolution, FPS, triangles, and draw calls before tuning budgets or claiming console-equivalent performance.
+The HUD change is proposed in [PR #14](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/14). No browser smoke test, visual review, or target-device profile was run for it. Check the route on Android and desktop: movement, collision, cell loading, camera, touch input, Salem alignment, and HUD behavior. Record device, browser, quality preset, resolution, FPS, triangles, and draw calls before tuning budgets or claiming console-equivalent performance.
