@@ -4,12 +4,15 @@ Update this file when claiming or completing a lane. Give every worker a separat
 
 | Lane | Suggested branch | State | Notes |
 |---|---|---|---|
-| Salem building records and measured heights | `ai/building-records` | Ready | Verify local source fields; keep unverified details labeled. |
+| Salem building records and measured heights | `ai/building-records` | Ready | [Map snapshot coverage issue #5](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/5); verify fields and keep unmeasured details labeled. |
 | Building shell and façade variety | `ai/building-models` | Ready | Current procedural renderer is in `dist/game.js`; coordinate edits to that file. |
-| City-cell coverage, water, and collision | `ai/city-walkability` | Ready | Review municipal mask and streamed GIS layers across Salem. |
-| Mobile frame rate and controls | `ai/mobile-performance` | Ready | Check Android and desktop behavior; report device/browser. |
-| Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | Good first refactor to reduce merge conflicts and let model/data/UI work happen in separate files. |
+| City-cell coverage, water, and collision | `ai/city-walkability` | Ready | [Coverage issue #5](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/5); review boundary, 256 m cells, and water/collision behavior. |
+| Mobile frame rate and controls | `ai/mobile-performance` | Ready | Queue after renderer modularization to avoid editing the same file concurrently. Check Android/desktop behavior and report device/browser. |
+| Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | [Renderer modularization issue #1](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/1); first refactor to reduce merge conflicts across map, model, and UI work. |
 | Task-board coordination and docs | `ai/collaboration-docs` | Done | Initial workflow and review template are on main. |
+| Android and desktop runtime decision | `ai/platform-decision` | Ready | [Runtime/vertical-slice issue #3](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/3). |
+| Drive asset catalog and rights metadata | `ai/asset-catalog` | Ready | [Asset catalog issue #2](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/2); catalog links and provenance before importing art. |
+| Future NPC/RPG data contract | `ai/npc-schedule-schema` | Ready | [Future-scope issue #4](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/4); engine-neutral design only for this issue. |
 
 ## Assignment format
 
