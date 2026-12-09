@@ -8,7 +8,8 @@ Update this file when claiming or completing a lane. Give every worker a separat
 | Building shell and façade variety | `ai/building-models` | Ready | Current procedural renderer is in `dist/game.js`; coordinate edits to that file. |
 | City-cell coverage, water, and collision | `ai/city-walkability` | Ready | [Coverage issue #5](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/5); review boundary, 256 m cells, and water/collision behavior. |
 | Mobile frame rate and controls | `ai/mobile-performance` | Ready | Queue after renderer modularization to avoid editing the same file concurrently. Check Android/desktop behavior and report device/browser. |
-| Split the renderer into maintainable modules | `ai/renderer-modules` | Ready | [Renderer modularization issue #1](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/1); first refactor to reduce merge conflicts across map, model, and UI work. |
+| Split the Canvas renderer into maintainable modules | `ai/renderer-modules` | Ready | [Renderer modularization issue #1](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/1); separate follow-up from the new WebGL route. |
+| WebGL 3D renderer from the current playable archive | `integration/webgl-preview-20261209` | Review — issue #11 | Adds the modular renderer at `dist/3d/`; current cell files remain shared at `dist/data/salem/`. |
 | Task-board coordination and docs | `docs/ai-contributor-onboarding-20261209` | Done — PR #8 | Adds [AI onboarding](docs/AI_ONBOARDING.md), copyable worker prompt, and issue/PR templates. |
 | Android and desktop runtime decision | `ai/platform-decision` | Ready | [Runtime/vertical-slice issue #3](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/3). |
 | Drive asset catalog and rights metadata | `ai/asset-catalog` | Ready | [Asset catalog issue #2](https://github.com/pagesofthetome-art/Salem-Witch-Game/issues/2); catalog links and provenance before importing art. |
