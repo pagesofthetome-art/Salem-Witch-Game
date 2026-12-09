@@ -13,9 +13,9 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 
 | Preset | Cells loaded | Fog end | Max pixel ratio |
 |---|---|---|---|
-| Low (floor, phone default) | 3 × 3 | 230 m | 1 |
-| Medium (desktop default) | 5 × 5 | 380 m | 1.5 |
-| High | 7 × 7 | 620 m | 2 |
+| Low (Direct3D 8.1-class floor) | 3 × 3 | 230 m | 1 |
+| Medium (phone default) | 5 × 5 | 380 m | 1.5 |
+| High (desktop default) | 7 × 7 | 620 m | 2 |
 
 ## Files
 
@@ -35,7 +35,7 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - 594 cells: the city plus a 512 m buffer.
   - 129 × 129 nodes per cell, about 47 KB per cell, 28 MB in total.
 - **Level of detail:** cells near you use every 2 m node; farther cells use every second node (4 m). The mesh swaps as you walk.
-  - Low (phone default): 4 m everywhere.
+  - Low: 4 m everywhere.
   - Medium: 2 m in your cell and the 8 around it.
   - High: 2 m out to two cells away.
 - **Walking on slopes:** speed follows Tobler's hiking function, normalised to 1 on the flat: about 0.6× up a 10% grade, slightly faster on a gentle descent. Climbs steeper than 45° (ledges, retaining walls) block you. The HUD shows the grade ahead.
@@ -70,15 +70,31 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - Odds come from Salem's monthly climate: clear, cloudy, sea fog (spring and early summer), rain, and storms (summer thunderstorms; nor'easters in winter).
   - Temperature follows Salem/Beverly monthly normals, with a daily cycle and day-to-day swings. Precipitation turns to sleet and snow near freezing.
   - **Weather** forces Clear, Cloudy, Fog, Rain, Snow or Storm, or returns to Auto.
-- **Effects:**
-  - Sky colour, fog distance and colour, sun/moon light, and lit windows at dusk and in gloomy weather.
-  - GPU-animated rain streaks and snowflakes, with wind slant.
-  - Lightning flashes in warm storms.
-  - Snow cover that builds up and melts with temperature, and wet, darker streets that dry over a few game hours.
-- **Cost:**
-  - Rain and snow are one draw call each, animated in the vertex shader.
-  - Medium and High add a sky dome with procedural clouds, sun disc, moon and stars.
-  - Low skips the dome and uses a flat sky colour, so the phone floor keeps its frame rate (about 45 fps in the Pixel 7 emulation, the same as before weather).
+- **Weather button:** a new choice applies instantly. Sky, fog, light and particles switch at once, and so does the ground: Rain wets the streets, Snow lays snow cover, Clear dries everything. Auto rebuilds the ground from the last three game days of weather.
+- **Sky (Medium/High):** a dome shader samples a generated tileable noise texture (billowy fbm, Worley puffs, stretched cirrus).
+  - Cumulus clouds are self-shadowed toward the sun, with silver linings and orange/pink sunset tints.
+  - Overcast and storm skies get dark, dense cloud bases. Cirrus wisps appear in fair weather.
+  - Stars twinkle. The moon has a disc and a glow.
+  - Rain and fog haze the horizon.
+  - Lightning: jagged bolts drawn just inside the dome, behind buildings, that light the clouds near the strike, plus scene-wide flashes.
+- **Lighting:**
+  - Sun/moon directional light with a **dynamic shadow map** that follows the player. Medium: 1024², ±55 m; High: 2048², ±95 m. It is snapped to shadow texels so edges don't shimmer.
+  - Buildings, trees, lamp posts and the avatar cast shadows. Shadows soften away under cloud and fog, and turn into faint moon shadows at night.
+  - ACES filmic tone mapping, with exposure that adapts from day to night.
+  - Baked ambient occlusion darkens the bottom ~1.6 m of every wall.
+  - Fog picks up sunlight in the sun's direction (golden-hour haze, matched by the sky dome). In fog weather, mist pools in low ground near sea level.
+  - Wet roads, terrain and roofs darken and reflect the sky, with a sun glint.
+- **Street lamps:**
+  - Gas-lamp style posts every ~32 m along streets with sidewalks, alternating sides.
+  - After dusk, and in dark storms, the lanterns glow, warm light pools appear on the street (brighter when wet), and halos grow in fog and rain.
+- **Particles:**
+  - GPU-animated rain streaks (varied speed and brightness) with splashes on the ground around you.
+  - Snowflakes of varied sizes that sway in the wind.
+  - Each particle type is one draw call.
+- **Low (phone floor):**
+  - No sky dome (flat sky colour), no shadows, no tone mapping, plain fog and no lamp halos.
+  - Snow cover, wet streets, lamps, rain and snow still work.
+  - Pixel 7 software emulation runs at about 32–36 fps, down from about 45 before lamps and wall shading. A real phone GPU should do better than the CPU-rendered emulation; this has not been measured on a real device.
 - **Estimated, not measured:** the weather sequence is simulated from climate odds, not a forecast or historical record. Temperatures are normals plus random variation.
 - **Debugging:** `salem3d.sky.saved.mode = "snow"`, `salem3d.sky.snow = 0.8`, `salem3d.sky.skip(6)`.
 

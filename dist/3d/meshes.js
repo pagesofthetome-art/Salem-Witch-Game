@@ -69,7 +69,13 @@ function makeTextures(anisotropy) {
     g.putImageData(img, 0, 0);
   });
   for (const t of [facade, glow, roof, grain]) t.anisotropy = anisotropy;
-  return { facade, glow, roof, grain };
+  const radial = canvasTex(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  radial.wrapS = radial.wrapT = THREE.ClampToEdgeWrapping; radial.colorSpace = THREE.SRGBColorSpace;
+  return { facade, glow, roof, grain, radial };
 }
 
 export function makeMaterials(anisotropy = 1) {
@@ -81,7 +87,12 @@ export function makeMaterials(anisotropy = 1) {
     ground: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain }),
     trees: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     terrain: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 }),
-    water: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain })
+    water: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain }),
+    // street lamps: iron posts, lanterns that glow after dark, light pools on the street and halos in the air
+    posts: new THREE.MeshLambertMaterial({ color: 0x24262a, flatShading: true }),
+    lanterns: new THREE.MeshLambertMaterial({ color: 0x2e2a22, emissive: 0xffc06a, emissiveIntensity: 0, flatShading: true }),
+    pools: new THREE.MeshBasicMaterial({ map: tex.radial, color: 0xffb35c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    halos: new THREE.PointsMaterial({ map: tex.radial, color: 0xffc47a, size: 2.6, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
   };
 }
 
@@ -93,9 +104,11 @@ class Geo {
   tri(a, b, c, color, hint) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    if (hint && nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
+    const cs = Array.isArray(color[0]) ? color.slice() : [color, color, color];   // one colour or one per vertex
+    if (hint && nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; const u = cs[1]; cs[1] = cs[2]; cs[2] = u; nx = -nx; ny = -ny; nz = -nz; }
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    for (const p of [a, b, c]) this.vert(p[0], p[1], p[2], nx, ny, nz, color, p[3], p[4]);
+    const P = [a, b, c];
+    for (let k = 0; k < 3; k++) this.vert(P[k][0], P[k][1], P[k][2], nx, ny, nz, cs[k], P[k][3], P[k][4]);
   }
   flat(a, b, c, color) { this.tri(a, b, c, color, UP); }
   get empty() { return this.p.length === 0; }
@@ -133,7 +146,7 @@ function orientedBox(ring) {
 
 // Walls run from just below the lowest ground point under the footprint to the eave line,
 // so buildings on Salem's slopes show a taller downhill side instead of floating.
-function addWalls(g, b, wallC, y0, top) {
+function addWalls(g, b, wallC, y0, top, H) {
   const { ring } = b, n = ring.length;
   let run = (hash(b.id) % 7) * BAY_W;                    // vary window phase per building
   const su = 1 / (BAY_W * TEX_BAYS), sv = 1 / (FLOOR_H * TEX_FLOORS), floor0 = top - b.h;
@@ -145,9 +158,14 @@ function addWalls(g, b, wallC, y0, top) {
     const shade = 0.86 + 0.14 * Math.abs(dx / L);          // cheap baked side variation
     const cc = [wallC[0] * shade, wallC[1] * shade, wallC[2] * shade];
     const u0 = run * su, u1 = (run + L) * su;
-    const a0 = [a[0], y0, a[1], u0, vb], c0 = [c[0], y0, c[1], u1, vb], a1 = [a[0], top, a[1], u0, vt], c1 = [c[0], top, c[1], u1, vt];
     const out = [dz, 0, -dx];
-    g.tri(a0, c1, c0, cc, out); g.tri(a0, a1, c1, cc, out);
+    // Baked ambient occlusion: walls darken toward the ground over the first ~1.6 m.
+    const ya = Math.min(top - 0.1, H(a[0], a[1]) + 1.6), yc = Math.min(top - 0.1, H(c[0], c[1]) + 1.6);
+    const V = (p, y, u) => [p[0], y, p[1], u, vb + (y - y0) * sv];
+    const dark = [cc[0] * 0.55, cc[1] * 0.55, cc[2] * 0.55];
+    const a0 = V(a, y0, u0), c0 = V(c, y0, u1), am = V(a, ya, u0), cm = V(c, yc, u1), a1 = [a[0], top, a[1], u0, vt], c1 = [c[0], top, c[1], u1, vt];
+    g.tri(a0, cm, c0, [dark, cc, dark], out); g.tri(a0, am, cm, [dark, cc, cc], out);
+    g.tri(am, c1, cm, cc, out); g.tri(am, a1, c1, cc, out);
     run += L;
   }
 }
@@ -344,10 +362,55 @@ function buildTerrain(t, stride, boundary, parks, H, sea) {
 export function buildTerrainMeshes(cell, mats, boundary, H, stride, sea) {
   if (!cell.terrain) return [];
   const t = buildTerrain(cell.terrain, stride, boundary, cell.parks, H, sea), out = [];
-  const tm = new THREE.Mesh(t.geo, mats.terrain); tm.matrixAutoUpdate = false; out.push(tm);
+  const tm = new THREE.Mesh(t.geo, mats.terrain); tm.matrixAutoUpdate = false; tm.receiveShadow = true; out.push(tm);
   if (!t.water.empty) { const wm = new THREE.Mesh(t.water.build(), mats.water); wm.matrixAutoUpdate = false; out.push(wm); }
   for (const m of out) m.updateMatrixWorld(true);
   return out;
+}
+
+// Gas-lamp style street lights every ~32 m along streets that have sidewalks, alternating sides.
+function addLamps(cell, lines, H, posts, lanterns, pools, halos) {
+  const box = (g, x, z, y0, y1, r, c) => {
+    const P = (dx, y, dz) => [x + dx, y, z + dz, 0, 0];
+    const q = [[-r, -r], [r, -r], [r, r], [-r, r]];
+    for (let k = 0; k < 4; k++) {
+      const [ax, az] = q[k], [bx, bz] = q[(k + 1) % 4], out = [ax + bx, 0, az + bz];
+      g.tri(P(ax, y0, az), P(bx, y1, bz), P(bx, y0, bz), c, out); g.tri(P(ax, y0, az), P(ax, y1, az), P(bx, y1, bz), c, out);
+    }
+    g.flat(P(-r, y1, -r), P(r, y1, r), P(r, y1, -r), c); g.flat(P(-r, y1, -r), P(-r, y1, r), P(r, y1, r), c);
+  };
+  const white = [1, 1, 1], spots = [];
+  cell.roads.forEach((rd, i) => {
+    if (!rd.sideL && !rd.sideR) return;
+    const pts = lines[i]; let next = 8 + (hash(String(i) + cell.roads.length) % 20), run = 0, side = hash(String(i)) % 2 ? 1 : -1;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const a = pts[k], b = pts[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-3) continue;
+      const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
+      while (run + L >= next) {
+        const f = (next - run) / L, s = (side > 0 ? rd.sideL : rd.sideR) ? side : -side, sw = s > 0 ? rd.sideL : rd.sideR;
+        const d = rd.width / 2 + sw * 0.65, x = a[0] + (b[0] - a[0]) * f - tz * d * s, z = a[1] + (b[1] - a[1]) * f + tx * d * s;
+        spots.push([x, z]); next += 32; side = -side;
+      }
+      run += L;
+    }
+  });
+  const hp = [];
+  for (const [x, z] of spots) {
+    const y = H(x, z);
+    box(posts, x, z, y, y + 3.3, 0.06, white); box(posts, x, z, y + 3.3, y + 3.38, 0.2, white);
+    box(lanterns, x, z, y + 3.38, y + 3.86, 0.15, white); box(posts, x, z, y + 3.86, y + 3.94, 0.21, white);
+    hp.push(x, y + 3.62, z);
+    // light pool draped over the ground: centre + 12-sided ring of radius 7 m
+    const R = 7, n = 12, C = [x, H(x, z) + 0.3, z, 0.5, 0.5];
+    for (let k = 0; k < n; k++) {
+      const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
+      const p0x = x + Math.cos(a0) * R, p0z = z + Math.sin(a0) * R, p1x = x + Math.cos(a1) * R, p1z = z + Math.sin(a1) * R;
+      pools.flat(C, [p0x, H(p0x, p0z) + 0.3, p0z, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5], [p1x, H(p1x, p1z) + 0.3, p1z, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5], white);
+    }
+  }
+  if (!hp.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(hp, 3)); g.computeBoundingSphere();
+  return g;
 }
 
 // Build all meshes for a cell. H(x, z) gives terrain height (m, NAVD88) anywhere loaded.
@@ -377,7 +440,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     let gmin = Infinity, gmax = -Infinity, gsum = 0;
     for (const [x, z] of b.ring) { const h = H(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); gsum += h; }
     const gmean = gsum / b.ring.length, top = Math.max(gmean + b.h, gmax + 2.6), base = gmin - 0.6;
-    addWalls(walls, b, wallC, base, top);
+    addWalls(walls, b, wallC, base, top, H);
     let pitched = false;
     if (b.area < 520 && b.ring.length <= 12) {
       const box = orientedBox(b.ring);
@@ -387,10 +450,14 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     colliders.push({ ring: b.ring, box: b.box, top, base });
   }
 
-  for (const [geo, mat] of [[ground, mats.ground], [walls, mats.walls], [roofs, mats.roofs]]) {
+  const posts = new Geo(), lanterns = new Geo(), pools = new Geo();
+  const haloGeo = addLamps(cell, lines, H, posts, lanterns, pools);
+  // cast: buildings, lamps, trees; receive: everything solid
+  for (const [geo, mat, cast] of [[ground, mats.ground, false], [walls, mats.walls, true], [roofs, mats.roofs, true], [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]]) {
     if (!geo || geo.empty) continue;
-    const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; group.add(m);
+    const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools; group.add(m);
   }
+  if (haloGeo) { const h = new THREE.Points(haloGeo, mats.halos); h.matrixAutoUpdate = false; h.renderOrder = 3; group.add(h); }
   if (cell.trees.length) {
     const inst = new THREE.InstancedMesh(getTreeGeometry(), mats.trees, cell.trees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -400,7 +467,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
       inst.setMatrixAt(i, m4.compose(p, q, s));
       inst.setColorAt(i, col.set(GREENS[Math.floor(r() * GREENS.length)]));
     });
-    inst.computeBoundingSphere();
+    inst.computeBoundingSphere(); inst.castShadow = inst.receiveShadow = true;
     group.add(inst);
   }
   group.updateMatrixWorld(true);

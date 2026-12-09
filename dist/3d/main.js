@@ -27,6 +27,8 @@ try {
   throw e;
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.25, 700);
@@ -34,7 +36,8 @@ camera.rotation.order = "YXZ";
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(-0.45, 1, 0.3);
-scene.add(hemi, sun);
+scene.add(hemi, sun, sun.target);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 340; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
 scene.fog = new THREE.Fog(0xb8c4c9, 90, 380);
 
 // Sea plane at the lidar's hydro-flattened sea surface (moved under the player each frame).
@@ -52,23 +55,36 @@ const avatar = new THREE.Group();
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 10), lam(0x16131a)); brim.position.y = 1.53;
   const hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 7), lam(0x16131a)); hat.position.set(0, 1.78, -0.04); hat.rotation.x = -0.18;
   avatar.add(cloak, head, brim, hat);
+  for (const m of avatar.children) m.castShadow = true;
   avatar.visible = false;
   scene.add(avatar);
 }
 
 const state = {
-  data: null, mats: null, quality: MOBILE ? "low" : "medium", third: false,
+  data: null, mats: null, quality: MOBILE ? "medium" : "high", third: false,
   player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
   look: { id: null, x: 0, y: 0 }, cells: new Map(), terrain: new Map(), groundY: 0, pending: new Set(), buildQueue: [], ready: false,
   prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
 };
 window.salem3d = state; // debugging hook for collaborators
+state.renderer = renderer; state.scene = scene;
 try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.quality = q; } catch (e) { }
 
 function applyQuality() {
   const q = QUALITY[state.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * state.prScale);
-  if (state.sky) state.sky.setQuality(state.quality);
+  if (state.sky) {
+    state.sky.setQuality(state.quality);
+    const sh = state.sky.shadow, on = !!sh;
+    if (on !== renderer.shadowMap.enabled || (on && sun.shadow.mapSize.x !== sh[0])) {
+      renderer.shadowMap.enabled = on; sun.castShadow = on;
+      if (on) {
+        sun.shadow.mapSize.set(sh[0], sh[0]); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+        Object.assign(sun.shadow.camera, { left: -sh[1], right: sh[1], top: sh[1], bottom: -sh[1] }); sun.shadow.camera.updateProjectionMatrix();
+      }
+      scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+    }
+  }
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
   if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
   $("qualityBtn").textContent = "Quality: " + q.label;
@@ -278,6 +294,7 @@ function nearestStreet() {
 // ---------- main loop ----------
 const clock = new THREE.Clock();
 let hudTimer = 0, streamTimer = 0, frames = 0, fpsShown = 0, fpsTimer = 0;
+const focus = new THREE.Vector3();
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta());
@@ -329,7 +346,8 @@ function frame() {
   }
   if (state.debugCam) { const d = state.debugCam; camera.position.set(d[0], d[1], d[2]); camera.lookAt(d[3], d[4], d[5]); }
   outside.position.set(p.x, state.data.sea + 0.25, p.z);
-  state.sky.update(dt, { camera, sun, hemi, fog: scene.fog, outside, baseFog: QUALITY[state.quality].fog, viewHeight: renderer.domElement.height });
+  focus.set(p.x, gy, p.z);
+  state.sky.update(dt, { camera, sun, hemi, renderer, focus, ground: gy, sea: state.data.sea, fog: scene.fog, outside, baseFog: QUALITY[state.quality].fog, viewHeight: renderer.domElement.height });
 
   streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
   buildOne();
@@ -360,7 +378,7 @@ async function boot() {
     setStatus("Loading Salem map index…");
     state.data = await new SalemData(base).init();
     state.mats = makeMaterials(1);
-    state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats);
+    state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats, [outside.material, ...avatar.children.map(m => m.material)]);
     applyQuality(); updateSkyButtons();
     Object.assign(state.player, state.data.spawn);
     const want = wantedCells();
