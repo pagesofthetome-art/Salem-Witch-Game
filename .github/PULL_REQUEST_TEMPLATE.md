@@ -1,16 +1,30 @@
 ## Summary
-<!-- What changes for players or future contributors? -->
 
-## Work lane and files
-<!-- Which lane did you claim? List the paths changed. -->
+What changed, and why?
 
-## Salem data and accuracy
-<!-- List source layers or records. Label generated estimates. -->
+## Linked issue
 
-## Device impact
-<!-- Android / desktop / both; include any performance or input changes. -->
+Closes #
 
-## Review notes
-- [ ] I read AGENTS.md and updated AI_TASK_BOARD.md.
-- [ ] I did not include credentials, API keys, or private data.
-- [ ] I described what I checked and any visual review still needed.
+## Files and ownership
+
+List changed files and confirm they fit the assigned lane.
+
+## Sources and confidence
+
+List GIS, research, or asset sources. Mark which building/map details are measured and which are estimated.
+
+## Android and desktop impact
+
+Describe browser/device compatibility impact. State clearly if this is planning only or a native build.
+
+## Verification performed
+
+List only checks or visual reviews actually performed. Include device/browser if applicable.
+
+## Integration notes
+
+- [ ] No secrets or credentials included
+- [ ] No unrelated files changed
+- [ ] Conflicts with active branches are resolved or called out
+- [ ] Preview/deployment impact is described

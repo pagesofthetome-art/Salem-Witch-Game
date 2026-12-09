@@ -2,6 +2,8 @@
 
 ## For each worker
 
+Start with [the AI onboarding guide](docs/AI_ONBOARDING.md), which includes a copyable assignment prompt for another AI. Then:
+
 1. Read [AGENTS.md](AGENTS.md) and inspect the latest `main`.
 2. Claim one open task in [AI_TASK_BOARD.md](AI_TASK_BOARD.md).
 3. Create a uniquely named branch from `main`, such as `ai/mobile-performance`.
