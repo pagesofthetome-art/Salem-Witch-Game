@@ -45,6 +45,10 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - Tree size and shape.
 - Land outside the municipal boundary, whether neighbouring towns or the harbour, is drawn as flat, unmapped ground. It is not real water or land.
 
+## Live mesh HUD
+
+The lower-left HUD shows the most recent frame's submitted triangle and draw-call counts, plus FPS and any adaptive resolution reduction. These are frame-level renderer totals; they are not per-building polygon budgets and do not subtract geometry hidden behind other objects.
+
 ## Debugging
 
 `window.salem3d` exposes the runtime state. For example, `salem3d.player.x = -768; salem3d.player.z = -700` teleports you, and `salem3d.debugCam = [x, y, z, lookX, lookY, lookZ]` freezes the camera for an aerial check.

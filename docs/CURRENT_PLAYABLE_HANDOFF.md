@@ -26,6 +26,7 @@ Updated: 2026-12-09
 | Workstream | Current record | Integration rule |
 | --- | --- | --- |
 | WebGL renderer | Claude-authored renderer core integrated by PR #12. | Keep the new modules in `dist/3d/`; use the shared GIS cell schema. |
+| Live mesh-budget HUD | PR #14 on `ai/xbox-era-webgl-renderer-20261209`. | Adds latest-frame submitted triangle and draw-call counts; pending review and not yet in the published Site. |
 | Terrain data expansion | PR #10 is open on `claude/eager-bardeen-dom8s4`; it currently has 609 changed files and a dirty merge state. | Rebase/split and review terrain additions separately; do not merge the full changeset as the renderer release. |
 | Canvas renderer refactor | Issue #1. | One writer at a time for `dist/game.js`. |
 | Asset provenance/catalog | Issue #2. | Keep sources and reuse notes with each asset. |

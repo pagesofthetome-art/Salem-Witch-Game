@@ -5,7 +5,7 @@ Updated: 2026-12-09
 ## Shared project facts
 
 - Canonical game-code repository: https://github.com/pagesofthetome-art/Salem-Witch-Game
-- The current playable build is a browser game that runs on Android and desktop browsers. It is not yet a native Android APK or Windows executable.
+- The current playable build has a Canvas route and a separate Three.js/WebGL 2 route; both are browser games for Android and desktop, not native Android APK or Windows executable releases.
 - GitHub `main` is the reviewed source baseline. The playable Site is a separate deployment mirror; contributors should propose source changes through GitHub pull requests.
 - The game uses Salem GIS data for mapped geometry. Building height and façade details can be estimates; label generated or inferred details clearly.
 - Read `AGENTS.md`, `CONTRIBUTING.md`, `AI_TASK_BOARD.md`, and this guide before making changes.
@@ -18,7 +18,8 @@ Choose one open issue from the task board for each AI. Send the AI the repositor
 | --- | --- | --- |
 | Map coverage and GIS audit | `tools/`, `dist/data/salem/`, `docs/map/` | Yes, separate from renderer and asset catalog work |
 | Asset catalog and provenance | `assets/`, `tools/assets/`, asset documentation | Yes, separate from GIS and gameplay schema work |
-| Renderer | `dist/game.js`, `dist/index.html` | One active writer until the renderer is split into modules |
+| Canvas renderer | `dist/game.js`, `dist/index.html` | One active writer until its renderer is split into modules |
+| WebGL 3D renderer | `dist/3d/`, shared `dist/data/salem/` | Separate modules; coordinate changes with the active HUD/renderer lane |
 | Platform/runtime planning | `docs/`, issue #3 | Yes, if it stays out of renderer files |
 | RPG/NPC data contracts | `gameplay/`, `data/rpg/`, issue #4 | Yes, if it stays out of renderer files |
 
