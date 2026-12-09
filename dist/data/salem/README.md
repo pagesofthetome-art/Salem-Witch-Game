@@ -13,12 +13,22 @@ Captured 2026-12-09 UTC. The web preview loads local 256 m cells from this folde
 
 Buildings are clipped by a centroid-in-city check; source values are retained where present. Roofprints are two-dimensional footprints. The renderer estimates missing heights, roof shapes, and façade details. These are not verified per-building 3D surveys. The map has no real property floorplans or complete interiors. Tree and park records are public GIS features, not a complete inventory of all vegetation or natural land.
 
+## Terrain
+
+`terrain/` holds a bare-earth elevation snapshot from the USGS 3DEP DEM: 1 m lidar source (MA_CentralEastern_2021), NAVD88 metres.
+
+- One file per 256 m cell, covering the city plus a 512 m buffer.
+- Each file holds 65 × 65 node heights at 4 m spacing, plus a mask of hydro-flattened water nodes.
+- `terrain/index.json` records provenance, the flattened sea-surface value and the cell list.
+- Regenerate with `tools/snapshot_salem_terrain.py`. The Canvas 2D preview does not read these files.
+
 ## Sources
 
 - [City of Salem Building Footprints service](https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Building_Footprints/FeatureServer)
 - [City of Salem Roads service](https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/SalemRoads/FeatureServer)
 - [Salem Street Trees service](https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Salem_Street_Trees/FeatureServer)
 - [Salem Parks Details service](https://services9.arcgis.com/nPsFhwkdebYjxn1R/ArcGIS/rest/services/Salem_Parks_Details/FeatureServer)
+- [USGS 3DEP Elevation ImageServer](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer): bare-earth DEM for terrain
 - [MassGIS municipal boundaries service](https://services5.arcgis.com/MzDTvcMx2K6Svy8O/ArcGIS/rest/services/MAmunicipalities/FeatureServer), filtered to `TOWN_ID = 258`
 
 The boundary service describes generalized municipal outlines based on historic surveyed boundary arcs, with a generalized coastal line. It is suitable for city-scale navigation and presentation, not legal parcel or shoreline surveying. Source metadata, field selections, counts, and timestamps are retained in the manifest.

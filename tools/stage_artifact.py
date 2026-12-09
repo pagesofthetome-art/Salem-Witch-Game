@@ -24,21 +24,21 @@ CHUNK = 4
 SHIM = r"""// Answers per-cell fetches (data/salem/cells/<id>.json) from 4x4 chunk files.
 (() => {
   const realFetch = window.fetch.bind(window), cache = new Map();
-  const re = /data\/salem\/cells\/(CELL_X_([MP])(\d{4})_Y_([MP])(\d{4}))\.json/;
+  const re = /data\/salem\/(cells|terrain)\/(CELL_X_([MP])(\d{4})_Y_([MP])(\d{4}))\.json/;
   window.fetch = function (input, init) {
     const url = String(input && input.url || input), m = url.match(re);
     if (!m) return realFetch(input, init);
-    const gx = (m[2] === "M" ? -1 : 1) * Number(m[3]), gy = (m[4] === "M" ? -1 : 1) * Number(m[5]);
-    const key = Math.floor(gx / %d) + "_" + Math.floor(gy / %d);
+    const gx = (m[3] === "M" ? -1 : 1) * Number(m[4]), gy = (m[5] === "M" ? -1 : 1) * Number(m[6]);
+    const key = (m[1] === "cells" ? "chunk_" : "terrain_") + Math.floor(gx / %d) + "_" + Math.floor(gy / %d);
     let p = cache.get(key);
     if (!p) {
-      p = realFetch(url.slice(0, m.index) + "data/salem/chunks/chunk_" + key + ".json")
+      p = realFetch(url.slice(0, m.index) + "data/salem/chunks/" + key + ".json")
         .then(r => { if (!r.ok) throw Error("HTTP " + r.status); return r.json(); });
       p.catch(() => cache.delete(key));
       cache.set(key, p);
     }
-    return p.then(chunk => chunk[m[1]]
-      ? new Response(JSON.stringify(chunk[m[1]]), { status: 200, headers: { "Content-Type": "application/json" } })
+    return p.then(chunk => chunk[m[2]]
+      ? new Response(JSON.stringify(chunk[m[2]]), { status: 200, headers: { "Content-Type": "application/json" } })
       : new Response("{}", { status: 404 }));
   };
 })();
@@ -56,13 +56,26 @@ def write_data(out: Path):
         shutil.copy2(DATA / name, target / name)
     manifest = json.loads((DATA / "manifest.json").read_text())
     chunks = {}
+    n = 0
     for cell in manifest["cells"]:
         key = f'{floor_div(cell["grid_x"], CHUNK)}_{floor_div(cell["grid_y"], CHUNK)}'
         chunks.setdefault(key, {})[cell["id"]] = json.loads((DATA / cell["path"]).read_text())
     for key, cells in chunks.items():
         (target / "chunks" / f"chunk_{key}.json").write_text(json.dumps(cells, separators=(",", ":")))
+    n = len(chunks)
+    tindex = DATA / "terrain" / "index.json"
+    if tindex.exists():
+        (target / "terrain").mkdir(exist_ok=True)
+        shutil.copy2(tindex, target / "terrain" / "index.json")
+        tchunks = {}
+        for cell in json.loads(tindex.read_text())["cells"]:
+            key = f'{floor_div(cell["grid_x"], CHUNK)}_{floor_div(cell["grid_y"], CHUNK)}'
+            tchunks.setdefault(key, {})[cell["id"]] = json.loads((DATA / cell["path"]).read_text())
+        for key, cells in tchunks.items():
+            (target / "chunks" / f"terrain_{key}.json").write_text(json.dumps(cells, separators=(",", ":")))
+        n += len(tchunks)
     (out / "chunk-shim.js").write_text(SHIM)
-    return len(chunks)
+    return n
 
 
 def stage_classic(out: Path):

@@ -7,7 +7,6 @@ import { CELL_SIZE, hash, random } from "./data.js";
 
 const BAY_W = 3.2, FLOOR_H = 3.0;          // façade texture tile = 4 bays × 2 floors
 const TEX_BAYS = 4, TEX_FLOORS = 2;
-const Y = { ground: 0, park: 0.012, walk: 0.03, road: 0.05 };
 
 const WALLS_SMALL = ["#e6e1d3", "#d8cfb8", "#c29569", "#d0b989", "#7f8783", "#89916f", "#b4a497", "#5d6b73", "#3f4a44", "#8c3b33", "#c4c0ae"];
 const WALLS_LARGE = ["#8a4a3a", "#9b5745", "#7b3f33", "#a65f4b", "#b4a497", "#c4c0ae", "#7f8783"];
@@ -80,7 +79,9 @@ export function makeMaterials(anisotropy = 1) {
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     roofs: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.roof, side: THREE.DoubleSide }),
     ground: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain }),
-    trees: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    trees: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    terrain: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 }),
+    water: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.grain })
   };
 }
 
@@ -130,29 +131,31 @@ function orientedBox(ring) {
   return best;
 }
 
-function addWalls(g, b, wallC) {
-  const { ring, h } = b, n = ring.length;
+// Walls run from just below the lowest ground point under the footprint to the eave line,
+// so buildings on Salem's slopes show a taller downhill side instead of floating.
+function addWalls(g, b, wallC, y0, top) {
+  const { ring } = b, n = ring.length;
   let run = (hash(b.id) % 7) * BAY_W;                    // vary window phase per building
-  const su = 1 / (BAY_W * TEX_BAYS), sv = 1 / (FLOOR_H * TEX_FLOORS);
+  const su = 1 / (BAY_W * TEX_BAYS), sv = 1 / (FLOOR_H * TEX_FLOORS), floor0 = top - b.h;
+  const vb = (y0 - floor0) * sv, vt = b.h * sv;          // windows line up with the estimated floors
   for (let i = 0; i < n; i++) {
     const a = ring[i], c = ring[(i + 1) % n];
     const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz);
     if (L < 0.05) continue;
     const shade = 0.86 + 0.14 * Math.abs(dx / L);          // cheap baked side variation
     const cc = [wallC[0] * shade, wallC[1] * shade, wallC[2] * shade];
-    const u0 = run * su, u1 = (run + L) * su, v1 = h * sv;
-    const a0 = [a[0], 0, a[1], u0, 0], c0 = [c[0], 0, c[1], u1, 0], a1 = [a[0], h, a[1], u0, v1], c1 = [c[0], h, c[1], u1, v1];
+    const u0 = run * su, u1 = (run + L) * su;
+    const a0 = [a[0], y0, a[1], u0, vb], c0 = [c[0], y0, c[1], u1, vb], a1 = [a[0], top, a[1], u0, vt], c1 = [c[0], top, c[1], u1, vt];
     const out = [dz, 0, -dx];
     g.tri(a0, c1, c0, cc, out); g.tri(a0, a1, c1, cc, out);
     run += L;
   }
 }
 
-function addFlatRoof(g, b, roofC) {
+function addFlatRoof(g, b, roofC, h) {
   const contour = b.ring.map(([x, z]) => new THREE.Vector2(x, z));
   let tris;
   try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch (e) { return; }
-  const h = b.h;
   for (const [i, j, k] of tris) {
     const p = [b.ring[i], b.ring[j], b.ring[k]].map(([x, z]) => [x, h, z, x / 6, z / 6]);
     g.flat(p[0], p[1], p[2], roofC);
@@ -160,8 +163,8 @@ function addFlatRoof(g, b, roofC) {
 }
 
 // Gable or hip roof over the oriented box. Only used for near-rectangular footprints.
-function addPitchedRoof(walls, roofs, b, box, wallC, roofC, hip) {
-  const { ax, az, u0, u1, w0, w1 } = box, h = b.h;
+function addPitchedRoof(walls, roofs, b, box, wallC, roofC, hip, h) {
+  const { ax, az, u0, u1, w0, w1 } = box;
   const span = w1 - w0, rh = Math.max(1.4, Math.min(5.5, span * 0.42)), wm = (w0 + w1) / 2, o = 0.35;
   const P = (u, w, y, tu, tv) => [u * ax - w * az, y, u * az + w * ax, tu, tv];
   const inset = hip ? Math.min(span / 2, (u1 - u0) / 2) : 0;
@@ -170,7 +173,7 @@ function addPitchedRoof(walls, roofs, b, box, wallC, roofC, hip) {
   const e00 = P(u0 - o, w0 - o, h - 0.2, 0, sl), e10 = P(u1 + o, w0 - o, h - 0.2, (u1 - u0) / 2, sl);
   const e01 = P(u0 - o, w1 + o, h - 0.2, 0, sl), e11 = P(u1 + o, w1 + o, h - 0.2, (u1 - u0) / 2, sl);
   const cx = (u0 + u1) / 2, ctr = P(cx, wm, h, 0, 0);
-  const away = (...pts) => { let x = 0, y = 0, z = 0; for (const p of pts) { x += p[0]; y += p[1]; z += p[2]; } return [x / pts.length - ctr[0], 0.6, z / pts.length - ctr[2]]; };
+  const away = (...pts) => { let x = 0, z = 0; for (const p of pts) { x += p[0]; z += p[2]; } return [x / pts.length - ctr[0], 0.6, z / pts.length - ctr[2]]; };
   roofs.tri(e00, e10, rb, roofC, away(e00, e10)); roofs.tri(e00, rb, ra, roofC, away(e00, e10));
   roofs.tri(e01, e11, rb, roofC, away(e01, e11)); roofs.tri(e01, rb, ra, roofC, away(e01, e11));
   if (hip) {
@@ -182,8 +185,19 @@ function addPitchedRoof(walls, roofs, b, box, wallC, roofC, hip) {
   }
 }
 
-// Road ribbon with miter joins; separate left/right offsets allow asymmetric sidewalks.
-function addRibbon(g, pts, left, right, y, color, vScale) {
+// Split a polyline so no piece is longer than `max` metres (lets ribbons follow the terrain).
+function densify(pts, max) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.ceil(L / max);
+    for (let s = 1; s <= k; s++) out.push([a[0] + (b[0] - a[0]) * s / k, a[1] + (b[1] - a[1]) * s / k]);
+  }
+  return out;
+}
+
+// Ribbon with miter joins, draped on the terrain. `cols` are signed offsets from the centreline
+// (positive = left); one strip is emitted between each pair, each column sampling the ground.
+function addRibbon(g, pts, cols, lift, color, vScale, H) {
   const n = pts.length; if (n < 2) return;
   const off = [];
   for (let i = 0; i < n; i++) {
@@ -196,12 +210,14 @@ function addRibbon(g, pts, left, right, y, color, vScale) {
     }
     off.push([-tz * m, tx * m]);
   }
-  const s = 1 / vScale, V = (x, z) => [x, y, z, x * s, z * s];   // world-space UVs: no stretched grain
+  const s = 1 / vScale, V = (p, o, d) => { const x = p[0] + o[0] * d, z = p[1] + o[1] * d; return [x, H(x, z) + lift, z, x * s, z * s]; };
   for (let i = 0; i < n - 1; i++) {
     const a = pts[i], b = pts[i + 1], oa = off[i], ob = off[i + 1];
-    const al = V(a[0] + oa[0] * left, a[1] + oa[1] * left), ar = V(a[0] - oa[0] * right, a[1] - oa[1] * right);
-    const bl = V(b[0] + ob[0] * left, b[1] + ob[1] * left), br = V(b[0] - ob[0] * right, b[1] - ob[1] * right);
-    g.flat(al, ar, br, color); g.flat(al, br, bl, color);
+    for (let c = 0; c < cols.length - 1; c++) {
+      const L = cols[c], R = cols[c + 1];
+      const al = V(a, oa, L), ar = V(a, oa, R), bl = V(b, ob, L), br = V(b, ob, R);
+      g.flat(al, ar, br, color); g.flat(al, br, bl, color);
+    }
   }
 }
 
@@ -231,61 +247,125 @@ function getTreeGeometry() {
   return treeGeo;
 }
 
-// Ground tiles: 16 m quads inside the municipal boundary (jagged edge at coast/town line).
-function addGround(g, gx, gy, boundary) {
+// Flat fallback ground (used only if a cell has no terrain file): 16 m quads inside the boundary.
+function addFlatGround(g, gx, gy, boundary) {
   const step = 16, half = CELL_SIZE / 2;   // grid_y indexes game z (= -north), like grid_x indexes x
   const x0 = gx * CELL_SIZE - half, z0 = gy * CELL_SIZE - half;
   const r = random(hash(gx * 7919 + gy));
   for (let i = 0; i < CELL_SIZE / step; i++) for (let j = 0; j < CELL_SIZE / step; j++) {
     const ax = x0 + i * step, az = z0 + j * step;
     if (!boundary.contains(ax + step / 2, az + step / 2)) continue;
-    const c = rgb("#6c7556", 0.94 + r() * 0.1);
-    const s = 1 / 8;
+    const c = rgb("#6c7556", 0.94 + r() * 0.1), s = 1 / 8;
     const p00 = [ax, 0, az, ax * s, az * s], p10 = [ax + step, 0, az, (ax + step) * s, az * s];
     const p11 = [ax + step, 0, az + step, (ax + step) * s, (az + step) * s], p01 = [ax, 0, az + step, ax * s, (az + step) * s];
     g.flat(p00, p01, p11, c); g.flat(p00, p11, p10, c);
   }
 }
 
-function addPark(g, park) {
-  const [outer, ...holes] = park.rings;
-  let tris;
-  try { tris = THREE.ShapeUtils.triangulateShape(outer.map(([x, z]) => new THREE.Vector2(x, z)), holes.map(h => h.map(([x, z]) => new THREE.Vector2(x, z)))); } catch (e) { return; }
-  const all = outer.concat(...holes), c = rgb("#668a45");
-  for (const [i, j, k] of tris) {
-    const p = [all[i], all[j], all[k]].map(([x, z]) => [x, Y.park, z, x / 8, z / 8]);
-    g.flat(p[0], p[1], p[2], c);
+function inRing(ring, x, z) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
   }
+  return inside;
 }
 
-// Build all meshes for a cell. Returns { group, colliders, roads }.
-export function buildCell(cell, gx, gy, mats, boundary) {
-  const walls = new Geo(), roofs = new Geo(), ground = new Geo();
-  addGround(ground, gx, gy, boundary);
-  for (const p of cell.parks) addPark(ground, p);
-  const walk = rgb("#a19d93"), asphalt = rgb("#45474b");
-  for (const rd of cell.roads) {
-    if (rd.sideL || rd.sideR) addRibbon(ground, rd.pts, rd.width / 2 + rd.sideL, rd.width / 2 + rd.sideR, Y.walk, walk, 4);
+// Lidar heightfield for one cell (indexed grid, smooth normals, colour by slope / shore / park / city line),
+// plus flat water surfaces for hydro-flattened ponds and rivers above sea level.
+function buildTerrain(t, stride, boundary, parks, H, sea) {
+  const n = t.n, m = Math.floor((n - 1) / stride) + 1, st = t.step * stride;
+  const pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), colr = new Float32Array(m * m * 3), uv = new Float32Array(m * m * 2);
+  const grass = rgb("#6c7556"), rock = rgb("#77746a"), shore = rgb("#8d8468"), park = rgb("#668a45"), bed = rgb("#3e4c46");
+  const parkBoxes = parks.map(p => ({ ring: p.rings[0], holes: p.rings.slice(1), box: p.rings[0].reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [Infinity, Infinity, -Infinity, -Infinity]) }));
+  const hAt = (i, j) => t.h[Math.min(n - 1, j) * n + Math.min(n - 1, i)];
+  const water = new Geo(), wc = rgb("#45677f");
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+    const ni = i * stride, nj = j * stride, x = t.x0 + ni * t.step, z = t.z0 + nj * t.step, h = hAt(ni, nj), k = j * m + i;
+    pos.set([x, h, z], k * 3); uv.set([x / 8, z / 8], k * 2);
+    // central differences, reaching into neighbouring cells at the borders for seamless shading
+    const hl = ni > 0 ? hAt(ni - stride, nj) : H(x - st, z), hr = ni < n - 1 ? hAt(ni + stride, nj) : H(x + st, z);
+    const hu = nj > 0 ? hAt(ni, nj - stride) : H(x, z - st), hd = nj < n - 1 ? hAt(ni, nj + stride) : H(x, z + st);
+    let nx = hl - hr, ny = 2 * st, nz = hu - hd; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    nor.set([nx, ny, nz], k * 3);
+    const slope = Math.hypot(hr - hl, hd - hu) / (2 * st);
+    let c = grass.slice();
+    const r = (hash(Math.round(x) * 73856093 ^ Math.round(z) * 19349663) % 1000) / 1000;
+    for (let q = 0; q < 3; q++) c[q] *= 0.93 + r * 0.12;
+    if (t.w[nj * n + ni]) c = bed.slice();
+    else {
+      if (h < sea + 2.6) { const f = Math.min(1, (sea + 2.6 - h) / 1.2); for (let q = 0; q < 3; q++) c[q] += (shore[q] - c[q]) * f; }
+      for (const p of parkBoxes) if (x >= p.box[0] && x <= p.box[2] && z >= p.box[1] && z <= p.box[3] && inRing(p.ring, x, z) && !p.holes.some(hr2 => inRing(hr2, x, z))) { c = park.slice(); break; }
+      if (slope > 0.55) { const f = Math.min(1, (slope - 0.55) / 0.45); for (let q = 0; q < 3; q++) c[q] += (rock[q] - c[q]) * f; }
+    }
+    if (!boundary.contains(x, z)) for (let q = 0; q < 3; q++) c[q] = c[q] * 0.8 + 0.035;   // beyond the city line
+    colr.set(c, k * 3);
   }
-  for (const rd of cell.roads) addRibbon(ground, rd.pts, rd.width / 2, rd.width / 2, Y.road, asphalt, 5);
+  const idx = new (m * m > 65535 ? Uint32Array : Uint16Array)((m - 1) * (m - 1) * 6);
+  let o = 0;
+  for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) {
+    const a = j * m + i, b = a + 1, c = a + m, d = c + 1;
+    idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d;
+    // flat water over hydro-flattened inland water (the sea is one global plane)
+    const na = j * stride * n + i * stride, nb = na + stride, nc = na + stride * n, nd = nc + stride;
+    if (t.w[na] && t.w[nb] && t.w[nc] && t.w[nd]) {
+      const wy = Math.max(t.h[na], t.h[nb], t.h[nc], t.h[nd]);
+      if (wy > sea + 0.05) {
+        const x0 = pos[a * 3], z0 = pos[a * 3 + 2], y = wy + 0.06;
+        const P = (x, z) => [x, y, z, x / 6, z / 6];
+        water.flat(P(x0, z0), P(x0, z0 + st), P(x0 + st, z0 + st), wc); water.flat(P(x0, z0), P(x0 + st, z0 + st), P(x0 + st, z0), wc);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(colr, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+  return { geo, water };
+}
 
+// Build all meshes for a cell. H(x, z) gives terrain height (m, NAVD88) anywhere loaded.
+export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
+  const stride = opts.stride || 1, sea = opts.sea ?? 0, seg = 4 * stride;
+  const walls = new Geo(), roofs = new Geo(), ground = new Geo();
+  const group = new THREE.Group();
+  group.name = "cell " + gx + "," + gy;
+  let waterGeo = null;
+  if (cell.terrain) {
+    const t = buildTerrain(cell.terrain, stride, boundary, cell.parks, H, sea);
+    const tm = new THREE.Mesh(t.geo, mats.terrain); tm.matrixAutoUpdate = false; group.add(tm);
+    waterGeo = t.water;
+  } else addFlatGround(ground, gx, gy, boundary);
+  const walk = rgb("#a19d93"), asphalt = rgb("#45474b");
+  const lines = cell.roads.map(rd => densify(rd.pts, seg));
+  cell.roads.forEach((rd, i) => {
+    const w = rd.width / 2;                         // sidewalks sit outside the carriageway, never under it
+    if (rd.sideL) addRibbon(ground, lines[i], [w + rd.sideL, w], 0.2, walk, 4, H);
+    if (rd.sideR) addRibbon(ground, lines[i], [-w, -w - rd.sideR], 0.2, walk, 4, H);
+    addRibbon(ground, lines[i], [w, 0, -w], 0.24, asphalt, 5, H);
+  });
+
+  const colliders = [];
   for (const b of cell.buildings) {
     const r = random(hash(b.id));
-    const wallC = rgb((b.area > 650 ? WALLS_LARGE : WALLS_SMALL)[Math.floor(r() * (b.area > 650 ? WALLS_LARGE : WALLS_SMALL).length)]);
+    const pal = b.area > 650 ? WALLS_LARGE : WALLS_SMALL;
+    const wallC = rgb(pal[Math.floor(r() * pal.length)]);
     const roofC = rgb(ROOFS[Math.floor(r() * ROOFS.length)]);
-    addWalls(walls, b, wallC);
+    let gmin = Infinity, gmax = -Infinity, gsum = 0;
+    for (const [x, z] of b.ring) { const h = H(x, z); gmin = Math.min(gmin, h); gmax = Math.max(gmax, h); gsum += h; }
+    const gmean = gsum / b.ring.length, top = Math.max(gmean + b.h, gmax + 2.6), base = gmin - 0.6;
+    addWalls(walls, b, wallC, base, top);
     let pitched = false;
     if (b.area < 520 && b.ring.length <= 12) {
       const box = orientedBox(b.ring);
-      if (box && b.area / box.area > 0.8 && r() < 0.9) { addPitchedRoof(walls, roofs, b, box, wallC, roofC, r() < 0.35); pitched = true; }
+      if (box && b.area / box.area > 0.8 && r() < 0.9) { addPitchedRoof(walls, roofs, b, box, wallC, roofC, r() < 0.35, top); pitched = true; }
     }
-    if (!pitched) addFlatRoof(roofs, b, rgb(ROOFS[0], 0.9 + r() * 0.2));
+    if (!pitched) addFlatRoof(roofs, b, rgb(ROOFS[0], 0.9 + r() * 0.2), top);
+    colliders.push({ ring: b.ring, box: b.box, top, base });
   }
 
-  const group = new THREE.Group();
-  group.name = "cell " + gx + "," + gy;
-  for (const [geo, mat] of [[ground, mats.ground], [walls, mats.walls], [roofs, mats.roofs]]) {
-    if (geo.empty) continue;
+  for (const [geo, mat] of [[ground, mats.ground], [walls, mats.walls], [roofs, mats.roofs], [waterGeo, mats.water]]) {
+    if (!geo || geo.empty) continue;
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; group.add(m);
   }
   if (cell.trees.length) {
@@ -293,7 +373,7 @@ export function buildCell(cell, gx, gy, mats, boundary) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
     cell.trees.forEach((t, i) => {
       const r = random(hash(t.id)), k = 0.75 + r() * 0.6;
-      q.setFromEuler(e.set(0, r() * 6.28, 0)); s.set(k, k * (0.9 + r() * 0.3), k); p.set(t.x, 0, t.z);
+      q.setFromEuler(e.set(0, r() * 6.28, 0)); s.set(k, k * (0.9 + r() * 0.3), k); p.set(t.x, H(t.x, t.z) - 0.1, t.z);
       inst.setMatrixAt(i, m4.compose(p, q, s));
       inst.setColorAt(i, col.set(GREENS[Math.floor(r() * GREENS.length)]));
     });
@@ -301,13 +381,7 @@ export function buildCell(cell, gx, gy, mats, boundary) {
     group.add(inst);
   }
   group.updateMatrixWorld(true);
-  return {
-    group,
-    colliders: cell.buildings.map(b => ({ ring: b.ring, box: b.box, h: b.h })),
-    trees: cell.trees.map(t => [t.x, t.z]),
-    roads: cell.roads,
-    count: cell.buildings.length
-  };
+  return { group, colliders, trees: cell.trees.map(t => [t.x, t.z]), roads: cell.roads, count: cell.buildings.length };
 }
 
 export function disposeGroup(group) {

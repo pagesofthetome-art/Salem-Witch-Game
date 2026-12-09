@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Salem 3D Walk</title>
-<meta name="claude:search" content="A walkable low-poly 3D model of Salem, Massachusetts, built from public city GIS building footprints, streets, street trees and parks. Walk the streets in first or third person with keyboard, mouse or a touch joystick, switch day and night, and pick a graphics quality. It looks like an early-2000s 3D city game, with textured clapboard and brick façades, pitched roofs and fog.">
+<meta name="claude:search" content="A walkable low-poly 3D model of Salem, Massachusetts, built from public city GIS building footprints, streets, street trees and parks. Walk the streets in first or third person with keyboard, mouse or a touch joystick, switch day and night, and pick a graphics quality. It looks like an early-2000s 3D city game, with real lidar hills and coastline, textured clapboard and brick façades, pitched roofs and fog.">
 <meta name="salem-data" content="../data/salem/">
 <meta name="theme-color" content="#101824">
 <style>
@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101824;color:var(--in
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 .plaque{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 14px 9px;background:var(--slate);border:1px solid rgba(201,162,94,.55);border-radius:8px;box-shadow:0 8px 24px #0006;max-width:min(320px,52vw);pointer-events:none}
 .plaque b{display:block;font:500 19px/1.15 Georgia,"Times New Roman",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plaque small{display:block;color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap}
+.plaque small{display:block;color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .controls{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(560px,46vw)}
 button{font:inherit;font-size:14px;color:var(--ink);background:var(--slate);border:1px solid #6d675f;border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
@@ -39,7 +39,7 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
 #help.open{display:grid}
 .card{background:#151b25;border:1px solid rgba(201,162,94,.5);border-radius:10px;max-width:560px;max-height:86vh;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
 .card h2{font:500 24px/1.1 Georgia,serif;margin:0 0 10px}.card p,.card li{color:#d6cebf;font-size:15px}.card ul{padding-left:20px}
-@media(max-width:600px){.plaque b{font-size:17px}.hint{display:none}.controls{max-width:56vw}button{padding:0 10px;font-size:13px}}
+@media(max-width:600px){.plaque{max-width:40vw;padding:8px 10px}.plaque b{font-size:16px}.hint{display:none}.controls{max-width:56vw;gap:6px}button{padding:0 9px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#loading,#bar{transition:none}}
 </style>
 </head>
@@ -63,7 +63,7 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
   <ul>
     <li><b>Walk:</b> WASD or arrow keys, Shift to jog (1.35 m/s walking, 2.7 m/s jogging). On a phone, put your left thumb down anywhere on the left side to get a joystick and push it all the way to jog; drag on the right to look.</li>
     <li><b>Quality:</b> Low is the minimum: Direct3D 8.1-era graphics (textured, vertex-lit, fogged, no shadows) with one ring of 256 m cells. Medium and High draw farther and sharper. If the frame rate drops below about 30 fps, the resolution goes down automatically.</li>
-    <li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Areas outside the municipal boundary are drawn as flat, unmapped ground.</li>
+    <li><b>Terrain:</b> Ground heights come from USGS 3DEP bare-earth lidar (1 m source, 2021 survey), sampled every 4 m (8 m on Low). The coast, rivers and ponds follow the lidar’s flattened water surfaces, which reflect the tide on the survey day. Bridges are not in bare-earth data.</li><li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Buildings sit on the lidar ground, with taller walls on the downhill side.</li>
   </ul>
   <button id="closeHelp" type="button">Back to the street</button>
 </div></div>

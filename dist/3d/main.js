@@ -1,6 +1,6 @@
 // Salem 3D — scene, streaming, input, collision and HUD.
 import * as THREE from "three";
-import { SalemData, CELL_SIZE, cellIndex, cellKey } from "./data.js";
+import { SalemData, CELL_SIZE, cellIndex, cellKey, sampleTerrain } from "./data.js";
 import { makeMaterials, buildCell, disposeGroup } from "./meshes.js";
 
 const $ = id => document.getElementById(id);
@@ -36,9 +36,9 @@ sun.position.set(-0.45, 1, 0.3);
 scene.add(hemi, sun);
 scene.fog = new THREE.Fog(DAY.sky, 90, 380);
 
-// "Outside the city" plane: the boundary is partly coast, partly neighbouring towns;
-// neither is mapped here, so this is a neutral flat tone rather than real water or land.
-const outside = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x4f6170 }));
+// Sea plane at the lidar's hydro-flattened sea surface (moved under the player each frame).
+// Where no terrain cell is loaded (open harbour, or far beyond the city) this plane is what you see.
+const outside = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x45677f }));
 outside.rotation.x = -Math.PI / 2; outside.position.y = -0.15;
 scene.add(outside);
 
@@ -58,7 +58,7 @@ const avatar = new THREE.Group();
 const state = {
   data: null, mats: null, quality: MOBILE ? "low" : "medium", night: false, third: false,
   player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
-  look: { id: null, x: 0, y: 0 }, cells: new Map(), pending: new Set(), buildQueue: [], ready: false,
+  look: { id: null, x: 0, y: 0 }, cells: new Map(), terrain: new Map(), groundY: 0, pending: new Set(), buildQueue: [], ready: false,
   prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
 };
 window.salem3d = state; // debugging hook for collaborators
@@ -79,7 +79,7 @@ function applyLighting() {
   hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2];
   sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
   if (state.mats) state.mats.walls.emissiveIntensity = L.glow;
-  outside.material.color.set(state.night ? 0x1c2630 : 0x4f6170);
+  outside.material.color.set(state.night ? 0x18242f : 0x45677f);
   $("nightBtn").textContent = state.night ? "Day" : "Night";
 }
 function resize() {
@@ -87,6 +87,19 @@ function resize() {
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 addEventListener("resize", resize);
+
+// ---------- terrain ----------
+// Height (m, NAVD88) from whichever terrain cell covers (x, z); `fallback` terrain is clamped if none is loaded.
+function heightAt(x, z, fallback) {
+  const t = state.terrain.get(cellKey(cellIndex(x), cellIndex(z))) || fallback;
+  return t ? sampleTerrain(t, x, z) : (state.data ? state.data.sea + 2 : 0);
+}
+function waterAt(x, z) {
+  const t = state.terrain.get(cellKey(cellIndex(x), cellIndex(z)));
+  if (!t) return false;
+  const i = Math.round((x - t.x0) / t.step), j = Math.round((z - t.z0) / t.step);
+  return i >= 0 && j >= 0 && i < t.n && j < t.n && t.w[j * t.n + i] === 1;
+}
 
 // ---------- streaming ----------
 function wantedCells() {
@@ -100,21 +113,26 @@ function updateStreaming() {
   const r = QUALITY[state.quality].radius + 1, gx = cellIndex(state.player.x), gy = cellIndex(state.player.z);
   for (const [k, c] of state.cells) {
     if (keep.has(k)) continue;
-    if (Math.abs(c.gx - gx) > r || Math.abs(c.gy - gy) > r) { scene.remove(c.group); disposeGroup(c.group); state.cells.delete(k); }
+    if (Math.abs(c.gx - gx) > r || Math.abs(c.gy - gy) > r) { scene.remove(c.group); disposeGroup(c.group); state.cells.delete(k); state.terrain.delete(k); }
   }
   for (const [cx, cy] of want) {
     const k = cellKey(cx, cy);
     if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= 3) continue;
     state.pending.add(k);
-    state.data.loadCell(cx, cy).then(cell => { if (cell) state.buildQueue.push({ k, cx, cy, cell }); })
+    state.data.loadCell(cx, cy).then(cell => { if (cell) queueCell(k, cx, cy, cell); })
       .catch(err => { console.warn("cell", k, err); setStatus("A map cell failed to load (" + k + ").", "error"); })
       .finally(() => state.pending.delete(k));
   }
 }
+function queueCell(k, cx, cy, cell) {
+  if (cell.terrain) state.terrain.set(k, cell.terrain);      // available to neighbours before meshing
+  state.buildQueue.push({ k, cx, cy, cell });
+}
 function buildOne() {
   const job = state.buildQueue.shift(); if (!job) return;
   if (state.cells.has(job.k)) return;
-  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary);
+  const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: state.quality === "low" ? 2 : 1, sea: state.data.sea });
   built.gx = job.cx; built.gy = job.cy;
   state.cells.set(job.k, built); scene.add(built.group);
 }
@@ -158,9 +176,9 @@ function pushOut(pos) {
     }
   }
 }
-function insideBuilding(x, z, y) {
+function insideBuilding(x, z, y) {          // y is absolute height (m)
   for (const c of nearbyCells(x, z)) for (const b of c.colliders) {
-    const bx = b.box; if (y > b.h + 2 || x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue;
+    const bx = b.box; if (y > b.top + 2 || x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue;
     if (inRing(b.ring, x, z)) return true;
   }
   return false;
@@ -168,14 +186,15 @@ function insideBuilding(x, z, y) {
 function move(dx, dz) {
   const p = state.player, next = { x: p.x + dx, z: p.z + dz };
   pushOut(next); pushOut(next);
-  const B = state.data.boundary;
-  if (B.contains(next.x, next.z)) { p.x = next.x; p.z = next.z; return; }
-  if (B.contains(next.x, p.z)) p.x = next.x; else if (B.contains(p.x, next.z)) p.z = next.z;
+  const B = state.data.boundary, sea = state.data.sea;
+  const ok = (x, z) => B.contains(x, z) && !waterAt(x, z) && heightAt(x, z) > sea + 0.35;   // stay on dry land
+  if (ok(next.x, next.z)) { p.x = next.x; p.z = next.z; return; }
+  if (ok(next.x, p.z)) p.x = next.x; else if (ok(p.x, next.z)) p.z = next.z;
 }
 function findSpawn(x, z) {
   for (let r = 0; r < 120; r += 2) for (let a = 0; a < 16; a++) {
     const px = x + Math.cos(a / 16 * 6.283) * r, pz = z + Math.sin(a / 16 * 6.283) * r;
-    if (state.data.boundary.contains(px, pz) && !insideBuilding(px, pz, 0)) return { x: px, z: pz };
+    if (state.data.boundary.contains(px, pz) && !waterAt(px, pz) && heightAt(px, pz) > state.data.sea + 0.5 && !insideBuilding(px, pz, heightAt(px, pz))) return { x: px, z: pz };
   }
   return { x, z };
 }
@@ -264,25 +283,31 @@ function frame() {
     state.bob += dt * (jog ? 11 : 7.5) * mag;
   }
   const bobY = Math.sin(state.bob) * (jog ? 0.045 : 0.025);
+  const gTarget = heightAt(p.x, p.z);
+  state.groundY += (gTarget - state.groundY) * Math.min(1, dt * 12);
+  if (Math.abs(gTarget - state.groundY) > 3) state.groundY = gTarget;            // teleports
+  const gy = state.groundY;
 
   const fwdX = -Math.sin(p.yaw), fwdZ = -Math.cos(p.yaw);
   if (state.third) {
-    avatar.visible = true; avatar.position.set(p.x, Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
+    avatar.visible = true; avatar.position.set(p.x, gy + Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
     const pitch = Math.max(-0.9, Math.min(0.5, p.pitch - 0.25));
     let dist = 4.4;
     for (let t = 0.35; t <= 1.0001; t += 0.1625) {
       const cx = p.x - fwdX * dist * t * Math.cos(pitch), cz = p.z - fwdZ * dist * t * Math.cos(pitch);
-      if (insideBuilding(cx, cz, 1.7 - Math.sin(pitch) * dist * t)) { dist *= Math.max(0.2, t - 0.15); break; }
+      const cy = gy + 1.7 - Math.sin(pitch) * dist * t;
+      if (insideBuilding(cx, cz, cy) || heightAt(cx, cz) > cy - 0.3) { dist *= Math.max(0.2, t - 0.15); break; }
     }
-    camera.position.set(p.x - fwdX * dist * Math.cos(pitch), Math.max(0.5, 1.75 - Math.sin(pitch) * dist), p.z - fwdZ * dist * Math.cos(pitch));
-    camera.lookAt(p.x, 1.45, p.z);
+    const camX = p.x - fwdX * dist * Math.cos(pitch), camZ = p.z - fwdZ * dist * Math.cos(pitch);
+    camera.position.set(camX, Math.max(heightAt(camX, camZ) + 0.5, gy + 1.75 - Math.sin(pitch) * dist), camZ);
+    camera.lookAt(p.x, gy + 1.45, p.z);
   } else {
     avatar.visible = false;
-    camera.position.set(p.x, EYE + bobY, p.z);
+    camera.position.set(p.x, gy + EYE + bobY, p.z);
     camera.rotation.set(p.pitch, p.yaw, 0);
   }
   if (state.debugCam) { const d = state.debugCam; camera.position.set(d[0], d[1], d[2]); camera.lookAt(d[3], d[4], d[5]); }
-  outside.position.x = p.x; outside.position.z = p.z;
+  outside.position.set(p.x, state.data.sea + 0.25, p.z);
 
   streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
   buildOne();
@@ -298,7 +323,7 @@ function frame() {
   if (hudTimer <= 0) {
     hudTimer = 0.4;
     $("place").textContent = nearestStreet();
-    $("coords").textContent = heading() + " · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
+    $("coords").textContent = heading() + " · elev " + gy.toFixed(1) + " m · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
     let n = 0; for (const c of state.cells.values()) n += c.count;
     $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
   }
@@ -318,12 +343,13 @@ async function boot() {
     $("loadMessage").textContent = "Loading " + want.length + " nearby map cells…";
     await Promise.all(want.map(async ([cx, cy]) => {
       const cell = await state.data.loadCell(cx, cy).catch(() => null);
-      if (cell) state.buildQueue.push({ k: cellKey(cx, cy), cx, cy, cell });
+      if (cell) queueCell(cellKey(cx, cy), cx, cy, cell);
       done++; $("bar").style.width = Math.round(done / want.length * 100) + "%";
     }));
     while (state.buildQueue.length) buildOne();
     if (!state.cells.size) throw Error("No map cells loaded near downtown.");
     const s = findSpawn(state.player.x, state.player.z); state.player.x = s.x; state.player.z = s.z;
+    state.groundY = heightAt(s.x, s.z);
     state.ready = true;
     setStatus("Ready", "ready");
     $("loading").classList.add("done");

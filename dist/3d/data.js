@@ -145,15 +145,36 @@ export class Boundary {
   }
 }
 
+// Bare-earth terrain for one 256 m cell: n x n node heights (metres, NAVD88) at `step` spacing,
+// row j at z = z0 + j*step, column i at x = x0 + i*step; `w` marks hydro-flattened water nodes.
+export function decodeTerrain(raw) {
+  const n = raw.nodes, bin = atob(raw.height_cm_int16_le_b64), h = new Float32Array(n * n);
+  for (let k = 0; k < n * n; k++) { let v = bin.charCodeAt(2 * k) | (bin.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; h[k] = v / 100; }
+  const wb = atob(raw.water_bits_le_b64), w = new Uint8Array(n * n);
+  for (let k = 0; k < n * n; k++) w[k] = (wb.charCodeAt(k >> 3) >> (k & 7)) & 1;
+  return { x0: raw.origin_xz_m[0], z0: raw.origin_xz_m[1], step: raw.step_m, n, h, w, min: raw.min_m, max: raw.max_m };
+}
+// Bilinear height inside one terrain cell, clamped to its edges.
+export function sampleTerrain(t, x, z) {
+  const n = t.n, fx = Math.max(0, Math.min(n - 1.0001, (x - t.x0) / t.step)), fz = Math.max(0, Math.min(n - 1.0001, (z - t.z0) / t.step));
+  const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * n + i, h = t.h;
+  return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + n] * (1 - u) + h[k + n + 1] * u) * v;
+}
+
 export class SalemData {
-  constructor(base) { this.base = base.endsWith("/") ? base : base + "/"; this.cells = new Map(); }
+  constructor(base) { this.base = base.endsWith("/") ? base : base + "/"; this.cells = new Map(); this.terrainCells = new Map(); this.sea = 0; }
   async init() {
-    const [manifest, boundary] = await Promise.all([
-      getJson(this.base + "manifest.json"), getJson(this.base + "boundary.json")
+    const [manifest, boundary, terrain] = await Promise.all([
+      getJson(this.base + "manifest.json"), getJson(this.base + "boundary.json"),
+      getJson(this.base + "terrain/index.json").catch(() => null)
     ]);
     if (!Array.isArray(manifest.cells) || !boundary.geometry?.coordinates) throw Error("Bundled Salem map index is incomplete.");
     this.manifest = manifest;
     for (const c of manifest.cells) this.cells.set(cellKey(c.grid_x, c.grid_y), c);
+    if (terrain?.cells) {
+      this.terrainIndex = terrain; this.sea = terrain.sea_surface_m ?? 0;
+      for (const c of terrain.cells) this.terrainCells.set(cellKey(c.grid_x, c.grid_y), c);
+    }
     const g = boundary.geometry;
     const outer = g.type === "MultiPolygon" ? g.coordinates[0][0] : g.coordinates[0];
     this.boundary = new Boundary(toRing(outer));
@@ -161,10 +182,17 @@ export class SalemData {
     this.spawn = { x: s[0], z: s[1] };
     return this;
   }
-  has(gx, gy) { return this.cells.has(cellKey(gx, gy)); }
+  has(gx, gy) { const k = cellKey(gx, gy); return this.cells.has(k) || this.terrainCells.has(k); }
+  // Returns { buildings, roads, trees, parks, terrain } (terrain may be null; features may be empty).
   async loadCell(gx, gy) {
-    const c = this.cells.get(cellKey(gx, gy));
-    if (!c) return null;
-    return normalizeCell(await getJson(this.base + c.path));
+    const k = cellKey(gx, gy), c = this.cells.get(k), t = this.terrainCells.get(k);
+    if (!c && !t) return null;
+    const [raw, traw] = await Promise.all([
+      c ? getJson(this.base + c.path) : Promise.resolve({ features: [] }),
+      t ? getJson(this.base + t.path).catch(() => null) : Promise.resolve(null)
+    ]);
+    const cell = normalizeCell(raw);
+    cell.terrain = traw ? decodeTerrain(traw) : null;
+    return cell;
   }
 }

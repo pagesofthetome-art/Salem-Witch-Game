@@ -28,9 +28,27 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 
 Splitting the renderer into these files is meant to let data, model and UI work proceed on separate branches.
 
+## Terrain
+
+- **Source:** USGS 3DEP bare-earth DEM. Over Salem it is built from the 1 m lidar survey MA_CentralEastern_2021. Heights are NAVD88 metres.
+- **Capture:** `tools/snapshot_salem_terrain.py` fetches the DEM at 2 m. Each 4 m node gets a [1 2 1] weighted average of the 3 × 3 pixels around it, and the result goes to `dist/data/salem/terrain/`:
+  - 595 cells: the city plus a 512 m buffer.
+  - About 12 KB per cell, 7 MB in total.
+- **Phones:** Low quality uses every second node (8 m spacing).
+- **Water:** the lidar flattens each water body to a single elevation. Pixels in exactly-flat patches of at least 600 m² are marked as water.
+  - The sea plane sits at the flattened harbour surface, −1.63 m NAVD88. That reflects the tide on the survey day, not mean sea level.
+  - Inland ponds and rivers get their own flat surfaces at their own levels.
+- **Draping:** buildings start just below the lowest ground point under their footprint and keep their estimated height above the average ground level, so downhill sides show exposed foundations. Streets, sidewalks and trees follow the ground.
+- **Limits:**
+  - Bare-earth data has no bridge decks.
+  - Retaining walls and steps become steep slopes.
+  - Flat-patch water detection can occasionally catch a very level paved lot.
+  - Where no terrain cell is loaded you see the sea plane. That includes open harbour, which is correct, but also far inland beyond the 512 m buffer.
+
 ## Measured vs estimated
 
 - **From source GIS:**
+  - Ground elevation and shoreline (lidar).
   - Building footprints.
   - Street centerlines.
   - Street surface widths (`surface_width_source_value`, in feet). The default is 7.3 m when the field is missing.
@@ -43,7 +61,7 @@ Splitting the renderer into these files is meant to let data, model and UI work 
   - Roof form: gable or hip roofs on near-rectangular footprints under 520 m², flat elsewhere.
   - Wall colours and window layout.
   - Tree size and shape.
-- Land outside the municipal boundary, whether neighbouring towns or the harbour, is drawn as flat, unmapped ground. It is not real water or land.
+- Terrain within 512 m outside the municipal boundary is real lidar ground, drawn slightly darker. Walking is still limited to the city.
 
 ## Debugging
 
