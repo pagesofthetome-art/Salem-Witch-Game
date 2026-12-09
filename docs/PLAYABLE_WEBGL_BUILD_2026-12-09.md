@@ -1,6 +1,6 @@
 # Salem 3D Walk — playable WebGL snapshot (2026-12-09)
 
-**Status:** The exact user-supplied archive is the canonical playable snapshot. Its renderer files are integrated in GitHub under `dist/3d/` by issue #11; the private Site deployment is being prepared at `/3d/`. The existing Canvas preview at the Site root remains available as a fallback.
+**Status:** The exact user-supplied archive is the canonical playable snapshot in Drive. Its renderer is integrated in GitHub under `dist/3d/` and published on the existing owner-only Site at `/3d/`. The Canvas preview remains available at the Site root.
 
 ## Canonical snapshot
 
@@ -14,23 +14,26 @@
 
 - Renderer and controls: `dist/3d/index.html`, `dist/3d/main.js`, `dist/3d/meshes.js`, and `dist/3d/data.js`.
 - Bundled Three.js files and MIT license: `dist/3d/vendor/`.
-- Salem’s 310 individual GIS cells remain shared in `dist/data/salem/`; the 3D route reads that existing manifest/data layout. The ZIP's chunk shim is for file-limited preview hosts and is not needed by the Site.
-- `tools/stage_artifact.py` can generate the chunked artifact for preview hosts with file-count limits.
-- The core renderer/data/vendor files were checked against the Drive ZIP; their Git blob hashes match byte-for-byte. The 3D HTML changes only the data path for the `/3d/` route.
+- Salem’s 310 GIS cells remain shared in `dist/data/salem/`; the 3D route reads that manifest/data layout. The ZIP's chunk shim is for file-limited preview hosts and is not needed by the Site.
+- `tools/stage_artifact.py` can create the chunked artifact for preview hosts with file-count limits.
+- Renderer, mesh, data and vendor file hashes match the Drive ZIP; the HTML adapts the map path for the `/3d/` route.
+- GitHub renderer commit: `52000211c2d7b762dc307d887cc139f094ef88f6`, merged by PR #12.
 
 ## Live preview
 
 - Main preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
 - 3D preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/
+- Published Site version: 6, deployment succeeded from Site-mirror commit `f34c1f3438aff590a8e9946bb4f91783f4f353f3`.
 - Site project ID: `appgprj_6b199f801d4c8191aa5a0b75b81dc995`.
-- Keep the Site owner-only. Confirm the deployed version in the current activity handoff after publication.
+- Keep the Site owner-only.
 
 ## Parallel AI work
 
-- The task board and Issues #1–#5 define independent renderer, asset, platform, RPG-data, and GIS lanes.
-- A Claude-authored branch contains the 3D renderer and a later, separate terrain-data expansion. The renderer core is being integrated in a focused change; the expanded terrain files remain in the separate open PR for review.
-- Keep the existing Canvas code and the new `dist/3d/` route in separate ownership lanes. Use one writer per shared file, a unique branch per AI, and reviewed PRs to `main`.
+- Issues #1–#5 provide separate lanes for Canvas renderer modularization, asset provenance, runtime planning, RPG/NPC data contracts, and GIS coverage.
+- The Claude-authored renderer core is integrated through PR #12.
+- PR #10 remains open with 609 changed files and a dirty merge state, including a terrain-data expansion. Review that separately from the playable renderer.
+- Keep the Canvas code and `dist/3d/` in separate lanes; use unique branches and PRs to `main`.
 
 ## Geographic accuracy
 
-Building footprints, street lines/widths, street-tree points, parks, and the municipal outline come from public GIS layers. Heights, roof forms, façade colours, windows, and tree forms are procedural estimates, not surveyed per-building 3D models. There are no verified property floorplans or complete interiors in this build.
+Building footprints, road features, street-tree points, parks, and the municipal outline come from public GIS layers. Building heights, roofs, façades, windows, and tree shapes are procedural estimates, not surveyed per-building 3D models. There are no verified property floorplans or complete interiors in this build.

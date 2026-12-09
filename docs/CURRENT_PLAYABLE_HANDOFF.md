@@ -9,30 +9,32 @@ Updated: 2026-12-09
 - Original upload name: `Salem 3D Walk.zip`
 - SHA-256: `ea41911dd4e0b2a0cbbca8cb0f4fa8d4b09551d607332abe9c887eac6ac9d769`
 - Size: 7,631,316 bytes; 42 files.
-- GitHub release note: [PLAYABLE_WEBGL_BUILD_2026-12-09.md](PLAYABLE_WEBGL_BUILD_2026-12-09.md).
+- The renderer modules are in GitHub at `dist/3d/`; they match the archive's renderer, mesh, data and vendor files. GitHub stores the source; the ZIP binary remains in Drive.
 
-## Current code and preview
+## Current code and live preview
 
 - GitHub source of truth: https://github.com/pagesofthetome-art/Salem-Witch-Game, branch `main`.
-- Renderer source is integrated at `dist/3d/`; existing GIS cells stay at `dist/data/salem/`.
-- The new route is `https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/`; the root Canvas preview remains available.
-- Site project: `appgprj_6b199f801d4c8191aa5a0b75b81dc995`. Preserve its owner-only access.
-- Deployment is pending until the renderer integration is merged and published. Record the resulting Site version and deployment commit here.
+- Renderer commit: `52000211c2d7b762dc307d887cc139f094ef88f6` (PR #12; issue #11 closed).
+- Shared GIS cells: `dist/data/salem/`.
+- 3D preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/
+- Root preview remains the Canvas fallback: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
+- Site version: 6, deployment succeeded. Site-mirror source commit: `f34c1f3438aff590a8e9946bb4f91783f4f353f3`; deployment ID: `appgdep_6b19c67d5c0081919e9501f6d855743a`.
+- Site project ID: `appgprj_6b199f801d4c8191aa5a0b75b81dc995`. Keep its custom owner-only access policy.
 
 ## Parallel AI work
 
 | Workstream | Current record | Integration rule |
 | --- | --- | --- |
-| WebGL 3D renderer | Claude branch `claude/eager-bardeen-dom8s4`; renderer core is being integrated under issue #11. | Keep it separate from `dist/game.js`; use current GIS cells. |
-| Terrain-cell expansion | Separate open PR #10 from the same branch; it includes hundreds of terrain JSON files and currently needs scope/conflict review. | Do not merge it as part of the renderer preview without a separate review. |
+| WebGL renderer | Claude-authored renderer core integrated by PR #12. | Keep the new modules in `dist/3d/`; use the shared GIS cell schema. |
+| Terrain data expansion | PR #10 is open on `claude/eager-bardeen-dom8s4`; it currently has 609 changed files and a dirty merge state. | Rebase/split and review terrain additions separately; do not merge the full changeset as the renderer release. |
 | Canvas renderer refactor | Issue #1. | One writer at a time for `dist/game.js`. |
-| Asset provenance/catalog | Issue #2. | Keep source, rights, and reuse notes with each asset. |
-| Android/desktop runtime decision | Issue #3. | Keep the browser build distinct from future APK/EXE packaging. |
+| Asset provenance/catalog | Issue #2. | Keep sources and reuse notes with each asset. |
+| Android/desktop runtime decision | Issue #3. | The current app is browser-playable; native APK/EXE packaging is future work. |
 | NPC/RPG data contract | Issue #4. | Keep schemas engine-neutral until the runtime decision. |
 | Salem GIS coverage audit | Issue #5. | Keep mapped facts separate from generated estimates. |
 
-Several AIs can work at once on distinct issues and branches. Check the task board and open PRs before assigning a lane; branch status proves the work exists, but does not prove an AI is still actively running.
+Other AIs can contribute through separate GitHub Issues, branches, and pull requests. The task board records known work; an open branch alone cannot confirm whether an AI session is still active.
 
 ## Accuracy limits
 
-The playable world uses public Salem GIS footprints and streets. Building heights, roof forms, façade details, window layouts, and tree shapes are estimates. It does not include verified building-by-building exteriors or complete floorplans/interiors.
+The build uses public Salem GIS footprints, roads, street trees, parks, and municipal boundary. Building heights, roof forms, façade details, windows, and tree shapes are estimates. It does not include verified building-by-building exteriors or complete floorplans/interiors.
