@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Build the 3D renderer as ONE self-contained HTML file (code, three.js, map and terrain data).
+
+The page needs no server and no network: open it straight from disk, a phone's file manager,
+or any static host. Map data is gzip-compressed and base64-embedded, then unpacked in the
+browser with DecompressionStream (Chrome/Edge 80+, Firefox 113+, Safari 16.4+), and a fetch
+shim answers the renderer's `data/salem/...` requests from memory.
+
+Requires esbuild (npm i -g esbuild, or pass --esbuild PATH).
+
+Usage: python3 tools/build_single_file.py [OUT.html] [--esbuild PATH]
+"""
+import argparse
+import base64
+import gzip
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+DATA = DIST / "data" / "salem"
+
+SHIM = r"""
+(() => {
+  // Serves data/salem/<path> from the embedded, gzip-compressed bundle.
+  const packed = document.getElementById("salem-data-pack").textContent.trim();
+  const ready = (async () => {
+    if (!("DecompressionStream" in window)) throw Error("This browser cannot unpack the embedded map (needs DecompressionStream).");
+    const bin = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
+    const text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    return JSON.parse(text);
+  })();
+  const realFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = String(input && input.url || input), m = url.match(/data\/salem\/(.+?)(\?.*)?$/);
+    if (!m) return realFetch(input, init);
+    return ready.then(files => files[m[1]] != null
+      ? new Response(files[m[1]], { status: 200, headers: { "Content-Type": "application/json" } })
+      : new Response("{}", { status: 404 }));
+  };
+})();
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out", nargs="?", default=str(ROOT / "build" / "salem-3d-standalone.html"))
+    ap.add_argument("--esbuild", default=shutil.which("esbuild") or "esbuild")
+    args = ap.parse_args()
+    out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
+
+    bundle = subprocess.run([
+        args.esbuild, str(DIST / "3d" / "main.js"), "--bundle", "--format=iife", "--minify", "--target=es2020",
+        "--alias:three=./" + str((DIST / "3d" / "vendor" / "three.module.min.js").relative_to(ROOT)), "--log-level=warning",
+    ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+    files = {}
+    for name in ("manifest.json", "boundary.json"):
+        files[name] = (DATA / name).read_text()
+    for cell in json.loads(files["manifest.json"])["cells"]:
+        files[cell["path"]] = (DATA / cell["path"]).read_text()
+    tindex = DATA / "terrain" / "index.json"
+    if tindex.exists():
+        files["terrain/index.json"] = tindex.read_text()
+        for cell in json.loads(files["terrain/index.json"])["cells"]:
+            files[cell["path"]] = (DATA / cell["path"]).read_text()
+    raw = json.dumps(files, separators=(",", ":")).encode()
+    packed = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode()
+
+    html = (DIST / "3d" / "index.html").read_text()
+    html = html.replace('<meta name="salem-data" content="../data/salem/">', '<meta name="salem-data" content="./data/salem/">')
+    tail_start = html.index('<script type="importmap">')
+    tail_end = html.index('</body>')
+    scripts = (
+        '<script type="application/octet-stream" id="salem-data-pack">\n' + packed + '\n</script>\n'
+        '<script>' + SHIM + '</script>\n'
+        '<script>\n' + bundle.replace("</script", "<\\/script") + '\n</script>\n'
+    )
+    html = html[:tail_start] + scripts + html[tail_end:]
+    out.write_text(html)
+    print(json.dumps({"out": str(out), "bytes": out.stat().st_size, "data_files": len(files),
+                      "data_raw_bytes": len(raw), "data_packed_bytes": len(packed), "code_bytes": len(bundle)}))
+
+
+if __name__ == "__main__":
+    main()

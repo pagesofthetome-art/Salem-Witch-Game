@@ -70,3 +70,12 @@ Splitting the renderer into these files is meant to let data, model and UI work 
 ## Preview hosts with file limits
 
 `python3 tools/stage_artifact.py 3d OUT_DIR` packs the 310 cell files into 31 chunk files and adds a fetch shim. Use it for hosts that limit the number of files per upload. The Site build uses `dist/` unchanged.
+
+## Single-file download
+
+`python3 tools/build_single_file.py [OUT.html]` builds `build/salem-3d-standalone.html`, about 7 MB. It holds the bundled code, three.js, and all map and terrain data, gzip-compressed and embedded.
+
+- It opens straight from disk, with no server or network needed.
+- It needs esbuild and a browser with DecompressionStream: Chrome/Edge 80+, Firefox 113+, Safari 16.4+.
+- `build/` is git-ignored. Rebuild the file rather than committing it.
+
