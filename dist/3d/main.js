@@ -1,0 +1,338 @@
+// Salem 3D — scene, streaming, input, collision and HUD.
+import * as THREE from "three";
+import { SalemData, CELL_SIZE, cellIndex, cellKey } from "./data.js";
+import { makeMaterials, buildCell, disposeGroup } from "./meshes.js";
+
+const $ = id => document.getElementById(id);
+const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
+const MOBILE = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+// Low is the floor: Direct3D 8.1-class look (vertex colour × texture, fog, no shadows).
+const QUALITY = {
+  low: { label: "Low", radius: 1, fog: [55, 230], pr: 1, aniso: 1 },
+  medium: { label: "Medium", radius: 2, fog: [90, 380], pr: 1.5, aniso: 2 },
+  high: { label: "High", radius: 3, fog: [140, 620], pr: 2, aniso: 4 }
+};
+const DAY = { sky: 0xb8c4c9, hemi: [0xdfe8ee, 0x5d5a4a, 1.6], sun: [0xfff1dc, 1.9], glow: 0 };
+const NIGHT = { sky: 0x101824, hemi: [0x50628a, 0x1d1b15, 0.9], sun: [0x8fa4d6, 0.45], glow: 0.95 };
+
+function setStatus(msg, state) { $("statusText").textContent = msg; $("statusDot").className = "dot" + (state ? " " + state : ""); }
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $("scene"), antialias: !MOBILE, powerPreference: "high-performance" });
+} catch (e) {
+  setStatus("WebGL is not available in this browser.", "error");
+  $("loadMessage").textContent = "This renderer needs WebGL 2. Try a current Chrome, Edge, Firefox or Safari.";
+  throw e;
+}
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.25, 700);
+camera.rotation.order = "YXZ";
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.position.set(-0.45, 1, 0.3);
+scene.add(hemi, sun);
+scene.fog = new THREE.Fog(DAY.sky, 90, 380);
+
+// "Outside the city" plane: the boundary is partly coast, partly neighbouring towns;
+// neither is mapped here, so this is a neutral flat tone rather than real water or land.
+const outside = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0x4f6170 }));
+outside.rotation.x = -Math.PI / 2; outside.position.y = -0.15;
+scene.add(outside);
+
+// Third-person figure: simple cloaked walker, built from primitives.
+const avatar = new THREE.Group();
+{
+  const lam = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.32, 7), lam(0x2b2433)); cloak.position.y = 0.66;
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), lam(0xd9b8a0)); head.position.y = 1.42;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 10), lam(0x16131a)); brim.position.y = 1.53;
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 7), lam(0x16131a)); hat.position.set(0, 1.78, -0.04); hat.rotation.x = -0.18;
+  avatar.add(cloak, head, brim, hat);
+  avatar.visible = false;
+  scene.add(avatar);
+}
+
+const state = {
+  data: null, mats: null, quality: MOBILE ? "low" : "medium", night: false, third: false,
+  player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
+  look: { id: null, x: 0, y: 0 }, cells: new Map(), pending: new Set(), buildQueue: [], ready: false,
+  prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
+};
+window.salem3d = state; // debugging hook for collaborators
+try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.quality = q; } catch (e) { }
+
+function applyQuality() {
+  const q = QUALITY[state.quality];
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pr) * state.prScale);
+  scene.fog.near = q.fog[0]; scene.fog.far = q.fog[1];
+  camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
+  if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
+  $("qualityBtn").textContent = "Quality: " + q.label;
+  resize();
+}
+function applyLighting() {
+  const L = state.night ? NIGHT : DAY;
+  scene.background = new THREE.Color(L.sky); scene.fog.color.set(L.sky);
+  hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2];
+  sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
+  if (state.mats) state.mats.walls.emissiveIntensity = L.glow;
+  outside.material.color.set(state.night ? 0x1c2630 : 0x4f6170);
+  $("nightBtn").textContent = state.night ? "Day" : "Night";
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+// ---------- streaming ----------
+function wantedCells() {
+  const { x, z } = state.player, r = QUALITY[state.quality].radius;
+  const gx = cellIndex(x), gy = cellIndex(z), list = [];
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (state.data.has(gx + i, gy + j)) list.push([gx + i, gy + j, i * i + j * j]);
+  return list.sort((a, b) => a[2] - b[2]);
+}
+function updateStreaming() {
+  const want = wantedCells(), keep = new Set(want.map(([a, b]) => cellKey(a, b)));
+  const r = QUALITY[state.quality].radius + 1, gx = cellIndex(state.player.x), gy = cellIndex(state.player.z);
+  for (const [k, c] of state.cells) {
+    if (keep.has(k)) continue;
+    if (Math.abs(c.gx - gx) > r || Math.abs(c.gy - gy) > r) { scene.remove(c.group); disposeGroup(c.group); state.cells.delete(k); }
+  }
+  for (const [cx, cy] of want) {
+    const k = cellKey(cx, cy);
+    if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= 3) continue;
+    state.pending.add(k);
+    state.data.loadCell(cx, cy).then(cell => { if (cell) state.buildQueue.push({ k, cx, cy, cell }); })
+      .catch(err => { console.warn("cell", k, err); setStatus("A map cell failed to load (" + k + ").", "error"); })
+      .finally(() => state.pending.delete(k));
+  }
+}
+function buildOne() {
+  const job = state.buildQueue.shift(); if (!job) return;
+  if (state.cells.has(job.k)) return;
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary);
+  built.gx = job.cx; built.gy = job.cy;
+  state.cells.set(job.k, built); scene.add(built.group);
+}
+
+// ---------- collision ----------
+function nearbyCells(x, z) {
+  const gx = cellIndex(x), gy = cellIndex(z), out = [];
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = state.cells.get(cellKey(gx + i, gy + j)); if (c) out.push(c); }
+  return out;
+}
+function inRing(ring, x, z) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+function pushOut(pos) {
+  for (const c of nearbyCells(pos.x, pos.z)) {
+    for (const b of c.colliders) {
+      const bx = b.box;
+      if (pos.x < bx[0] - RADIUS || pos.x > bx[2] + RADIUS || pos.z < bx[1] - RADIUS || pos.z > bx[3] + RADIUS) continue;
+      let best = Infinity, px = 0, pz = 0;
+      for (let i = 0, n = b.ring.length; i < n; i++) {
+        const a = b.ring[i], e = b.ring[(i + 1) % n], dx = e[0] - a[0], dz = e[1] - a[1], L2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((pos.x - a[0]) * dx + (pos.z - a[1]) * dz) / L2));
+        const qx = a[0] + dx * t, qz = a[1] + dz * t, d = (pos.x - qx) ** 2 + (pos.z - qz) ** 2;
+        if (d < best) { best = d; px = qx; pz = qz; }
+      }
+      const inside = inRing(b.ring, pos.x, pos.z), d = Math.sqrt(best);
+      if (inside || d < RADIUS) {
+        let nx = pos.x - px, nz = pos.z - pz; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+        if (inside) { nx = -nx; nz = -nz; }
+        pos.x = px + nx * RADIUS; pos.z = pz + nz * RADIUS;
+      }
+    }
+    for (const [tx, tz] of c.trees) {
+      const dx = pos.x - tx, dz = pos.z - tz, d = Math.hypot(dx, dz), m = RADIUS + 0.2;
+      if (d < m && d > 1e-4) { pos.x = tx + dx / d * m; pos.z = tz + dz / d * m; }
+    }
+  }
+}
+function insideBuilding(x, z, y) {
+  for (const c of nearbyCells(x, z)) for (const b of c.colliders) {
+    const bx = b.box; if (y > b.h + 2 || x < bx[0] || x > bx[2] || z < bx[1] || z > bx[3]) continue;
+    if (inRing(b.ring, x, z)) return true;
+  }
+  return false;
+}
+function move(dx, dz) {
+  const p = state.player, next = { x: p.x + dx, z: p.z + dz };
+  pushOut(next); pushOut(next);
+  const B = state.data.boundary;
+  if (B.contains(next.x, next.z)) { p.x = next.x; p.z = next.z; return; }
+  if (B.contains(next.x, p.z)) p.x = next.x; else if (B.contains(p.x, next.z)) p.z = next.z;
+}
+function findSpawn(x, z) {
+  for (let r = 0; r < 120; r += 2) for (let a = 0; a < 16; a++) {
+    const px = x + Math.cos(a / 16 * 6.283) * r, pz = z + Math.sin(a / 16 * 6.283) * r;
+    if (state.data.boundary.contains(px, pz) && !insideBuilding(px, pz, 0)) return { x: px, z: pz };
+  }
+  return { x, z };
+}
+
+// ---------- input ----------
+addEventListener("keydown", e => { if (e.target.closest?.("button")) return; state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); });
+addEventListener("keyup", e => state.keys.delete(e.code));
+addEventListener("blur", () => state.keys.clear());
+const view = $("scene");
+view.addEventListener("pointerdown", e => {
+  view.setPointerCapture(e.pointerId);
+  if (e.pointerType === "touch" && e.clientX < innerWidth * 0.45 && state.stick.id === null) {
+    Object.assign(state.stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
+    const s = $("stick"); s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px"; s.classList.add("on");
+  } else if (state.look.id === null) Object.assign(state.look, { id: e.pointerId, x: e.clientX, y: e.clientY });
+});
+view.addEventListener("pointermove", e => {
+  if (e.pointerId === state.stick.id) {
+    let dx = (e.clientX - state.stick.ox) / 55, dy = (e.clientY - state.stick.oy) / 55; const l = Math.hypot(dx, dy);
+    if (l > 1) { dx /= l; dy /= l; }
+    state.stick.x = dx; state.stick.y = dy;
+    $("knob").style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
+  } else if (e.pointerId === state.look.id) {
+    const k = e.pointerType === "touch" ? 0.0065 : 0.005;
+    state.player.yaw -= (e.clientX - state.look.x) * k;
+    state.player.pitch = Math.max(-1.25, Math.min(0.9, state.player.pitch - (e.clientY - state.look.y) * k));
+    state.look.x = e.clientX; state.look.y = e.clientY;
+  }
+});
+function endPointer(e) {
+  if (e.pointerId === state.stick.id) { state.stick.id = null; state.stick.x = state.stick.y = 0; $("stick").classList.remove("on"); $("knob").style.transform = ""; }
+  if (e.pointerId === state.look.id) state.look.id = null;
+}
+view.addEventListener("pointerup", endPointer); view.addEventListener("pointercancel", endPointer);
+
+$("viewBtn").onclick = () => { state.third = !state.third; $("viewBtn").textContent = state.third ? "First person" : "Third person"; };
+$("nightBtn").onclick = () => { state.night = !state.night; applyLighting(); };
+$("qualityBtn").onclick = () => {
+  const order = ["low", "medium", "high"]; state.quality = order[(order.indexOf(state.quality) + 1) % 3]; state.prScale = 1;
+  try { localStorage.setItem("salem3d.quality", state.quality); } catch (e) { }
+  applyQuality(); updateStreaming();
+};
+$("homeBtn").onclick = () => { const s = findSpawn(state.data.spawn.x, state.data.spawn.z); state.player.x = s.x; state.player.z = s.z; };
+$("helpBtn").onclick = () => $("help").classList.add("open");
+$("closeHelp").onclick = () => $("help").classList.remove("open");
+
+// ---------- HUD helpers ----------
+const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+function heading() { let d = (-state.player.yaw * 180 / Math.PI) % 360; if (d < 0) d += 360; return DIRS[Math.round(d / 45) % 8]; }
+function nearestStreet() {
+  const { x, z } = state.player; let best = 30, name = "";
+  for (const c of nearbyCells(x, z)) for (const rd of c.roads) {
+    if (!rd.name) continue;
+    for (let i = 0; i < rd.pts.length - 1; i++) {
+      const a = rd.pts[i], b = rd.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L2));
+      const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+      if (d < best) { best = d; name = rd.name; }
+    }
+  }
+  return name ? name.toLowerCase().replace(/\b\w/g, m => m.toUpperCase()) : "Off-street";
+}
+
+// ---------- main loop ----------
+const clock = new THREE.Clock();
+let hudTimer = 0, streamTimer = 0, frames = 0, fpsShown = 0, fpsTimer = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta());
+  if (!state.ready) return;
+  const p = state.player, k = state.keys;
+  let fx = 0, fz = 0;
+  if (k.has("KeyW") || k.has("ArrowUp")) fz += 1;
+  if (k.has("KeyS") || k.has("ArrowDown")) fz -= 1;
+  if (k.has("KeyD")) fx += 1;
+  if (k.has("KeyA")) fx -= 1;
+  if (k.has("ArrowLeft") || k.has("KeyQ")) p.yaw += 1.8 * dt;
+  if (k.has("ArrowRight") || k.has("KeyE")) p.yaw -= 1.8 * dt;
+  fx += state.stick.x; fz -= state.stick.y;
+  let mag = Math.hypot(fx, fz);
+  const jog = k.has("ShiftLeft") || k.has("ShiftRight") || Math.hypot(state.stick.x, state.stick.y) > 0.92;
+  if (mag > 0.05) {
+    if (mag > 1) { fx /= mag; fz /= mag; mag = 1; }
+    const sp = (jog ? JOG : WALK) * dt, s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+    move((fx * c - fz * s) * sp, (-fx * s - fz * c) * sp);
+    state.bob += dt * (jog ? 11 : 7.5) * mag;
+  }
+  const bobY = Math.sin(state.bob) * (jog ? 0.045 : 0.025);
+
+  const fwdX = -Math.sin(p.yaw), fwdZ = -Math.cos(p.yaw);
+  if (state.third) {
+    avatar.visible = true; avatar.position.set(p.x, Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
+    const pitch = Math.max(-0.9, Math.min(0.5, p.pitch - 0.25));
+    let dist = 4.4;
+    for (let t = 0.35; t <= 1.0001; t += 0.1625) {
+      const cx = p.x - fwdX * dist * t * Math.cos(pitch), cz = p.z - fwdZ * dist * t * Math.cos(pitch);
+      if (insideBuilding(cx, cz, 1.7 - Math.sin(pitch) * dist * t)) { dist *= Math.max(0.2, t - 0.15); break; }
+    }
+    camera.position.set(p.x - fwdX * dist * Math.cos(pitch), Math.max(0.5, 1.75 - Math.sin(pitch) * dist), p.z - fwdZ * dist * Math.cos(pitch));
+    camera.lookAt(p.x, 1.45, p.z);
+  } else {
+    avatar.visible = false;
+    camera.position.set(p.x, EYE + bobY, p.z);
+    camera.rotation.set(p.pitch, p.yaw, 0);
+  }
+  if (state.debugCam) { const d = state.debugCam; camera.position.set(d[0], d[1], d[2]); camera.lookAt(d[3], d[4], d[5]); }
+  outside.position.x = p.x; outside.position.z = p.z;
+
+  streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
+  buildOne();
+  renderer.render(scene, camera);
+
+  // adaptive resolution: drop render scale if the phone can't hold ~30 fps
+  frames++; fpsTimer += dt;
+  state.fpsEma += ((1 / Math.max(dt, 1e-3)) - state.fpsEma) * 0.05;
+  if (state.fpsEma < 28 && !state.buildQueue.length) { state.slowTime += dt; if (state.slowTime > 2.5 && state.prScale > 0.6) { state.prScale *= 0.85; state.slowTime = 0; applyQuality(); } }
+  else state.slowTime = 0;
+  if (fpsTimer >= 1) { fpsShown = Math.round(frames / fpsTimer); frames = 0; fpsTimer = 0; }
+  hudTimer -= dt;
+  if (hudTimer <= 0) {
+    hudTimer = 0.4;
+    $("place").textContent = nearestStreet();
+    $("coords").textContent = heading() + " · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
+    let n = 0; for (const c of state.cells.values()) n += c.count;
+    $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
+  }
+}
+
+// ---------- boot ----------
+async function boot() {
+  const base = document.querySelector('meta[name="salem-data"]')?.content || "../data/salem/";
+  try {
+    setStatus("Loading Salem map index…");
+    state.data = await new SalemData(base).init();
+    state.mats = makeMaterials(1);
+    applyQuality(); applyLighting();
+    Object.assign(state.player, state.data.spawn);
+    const want = wantedCells();
+    let done = 0;
+    $("loadMessage").textContent = "Loading " + want.length + " nearby map cells…";
+    await Promise.all(want.map(async ([cx, cy]) => {
+      const cell = await state.data.loadCell(cx, cy).catch(() => null);
+      if (cell) state.buildQueue.push({ k: cellKey(cx, cy), cx, cy, cell });
+      done++; $("bar").style.width = Math.round(done / want.length * 100) + "%";
+    }));
+    while (state.buildQueue.length) buildOne();
+    if (!state.cells.size) throw Error("No map cells loaded near downtown.");
+    const s = findSpawn(state.player.x, state.player.z); state.player.x = s.x; state.player.z = s.z;
+    state.ready = true;
+    setStatus("Ready", "ready");
+    $("loading").classList.add("done");
+  } catch (err) {
+    console.error(err);
+    setStatus("Salem map data could not be loaded.", "error");
+    $("loadMessage").textContent = "The bundled GIS cells did not load: " + err.message;
+  }
+}
+resize();
+requestAnimationFrame(frame);
+boot();

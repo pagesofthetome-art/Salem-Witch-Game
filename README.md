@@ -11,6 +11,7 @@ The current renderer is a single Canvas 2D script in `dist/game.js`; the app she
 ## Play
 
 - Live preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
+- New WebGL preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/3d/
 - The preview currently uses owner-only access. Its audience is intentionally unchanged.
 - Open the preview in a browser on Android or PC while signed into the owning ChatGPT account.
 - The game needs an internet connection for live GIS, Leaflet, and map tiles. The code repository is public; that does not make the preview public.
