@@ -83,8 +83,10 @@
   "runtime": {
     "implemented_source_ids": [4779, 4576, 2189, 7641],
     "pending_source_ids": [1498, 3171, 7800],
-    "material_strategy": "small 512x512 canvas-generated repeating maps; shared per-cell material merges; Lambert vertex-colour path",
-    "quality_tiers": "Canvas base-colour maps only; no normal/roughness maps or quality-specific high-cost path",
+    "material_strategy": "four shared 512x512 canvas-generated repeating maps plus one untextured trim material; per-cell geometry merges by material",
+    "estimated_mesh_groups": "Essex cell: up to four frontage groups (brick, quoins, storefront, trim); High Street service cell: two (service wall, trim); roof faces use the city shared roof geometry",
+    "texture_memory_estimate": "Four RGBA 512x512 maps use about 4 MiB base storage and about 5.3 MiB with a full mip chain; actual GPU allocation depends on the browser",
+    "quality_tiers": "Lambert canvas base-colour maps only; no normal/roughness maps or additional PBR path. Same frontage materials are used on Low, Medium and High.",
     "copyright": "No Google Street View or aerial image files are included in the repository. Media IDs are pointers for authorized review only."
   }
 }

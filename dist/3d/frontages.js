@@ -87,7 +87,8 @@ function drawStoreBase(g, w, h, seed, variant = 0) {
   // Masonry piers and unlettered horizontal canopy/sign band.
   g.fillStyle = "#8f4639"; g.fillRect(0, 0, w, h);
   g.fillStyle = "#ddd7cb"; g.fillRect(0, 0, w, 23); g.fillRect(0, h - 26, w, 26);
-  g.fillStyle = band; g.fillRect(18, 27, w - 36, 70);
+  g.fillStyle = band; g.fillRect(18, 27, w / 2 - 24, 70);
+  g.fillStyle = variant === 0 ? "#403b34" : "#31423a"; g.fillRect(w / 2 + 6, 27, w / 2 - 24, 70);
   const x = 24, y = 116, ww = w - 48, hh = h - 153;
   g.fillStyle = "#e2ded4"; g.fillRect(x - 7, y - 7, ww + 14, hh + 14);
   const grad = g.createLinearGradient(x, y, x + ww, y + hh);
@@ -126,20 +127,16 @@ function makeFrontageMaterials(anisotropy = 1) {
     return t;
   };
   const tex = {
-    brickA: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [145,66,53] }), 101),
-    brickB: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [126,59,49], frame: "#d0c6b7" }), 117),
+    brick: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [145,66,53] }), 101),
     quoins: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [143,62,49], frame: "#e8e3d8", quoins: true }), 131),
-    storeA: texture((g, w, h, s) => drawStoreBase(g, w, h, s, 0), 181),
-    storeB: texture((g, w, h, s) => drawStoreBase(g, w, h, s, 1), 197),
-    storeC: texture((g, w, h, s) => drawStoreBase(g, w, h, s, 2), 211),
+    store: texture((g, w, h, s) => drawStoreBase(g, w, h, s, 0), 181),
     service: texture(drawService, 251)
   };
   const mat = map => new THREE.MeshLambertMaterial({ vertexColors: true, map });
   const materials = {
     tex,
     patches: [],
-    brickA: mat(tex.brickA), brickB: mat(tex.brickB), quoins: mat(tex.quoins),
-    storeA: mat(tex.storeA), storeB: mat(tex.storeB), storeC: mat(tex.storeC),
+    brick: mat(tex.brick), quoins: mat(tex.quoins), store: mat(tex.store),
     service: mat(tex.service),
     trim: new THREE.MeshLambertMaterial({ vertexColors: true })
   };
@@ -183,11 +180,11 @@ function addFrontPilasters(g, ring, H, y0, y1, color, gap = 8.4, width = .18) {
 const PROFILES = {
   // 244–256 Essex: GIS footprint is one attached, irregular block. Repeated bays imply individual
   // storefront modules; street-facing detail is supported by several photos, rear is an estimate.
-  4779: { floors: 3, ground: ["storeA", "storeB", "storeC"], upper: "brickA", side: "brickB", trim: "pilaster", roof: "flat" },
+  4779: { floors: 3, ground: ["store", "store", "store"], upper: "brick", side: "brick", trim: "pilaster", roof: "flat" },
   // 260/262 Essex: the 261 view gives the clearest two-storey brick and pale quoins reference.
-  4576: { floors: 2, ground: ["storeB", "storeA"], upper: "quoins", side: "brickB", trim: "quoins", roof: "flat" },
+  4576: { floors: 2, ground: ["store"], upper: "quoins", side: "brick", trim: "quoins", roof: "flat" },
   // 270 Essex panorama: red brick storefront next to the service gap.
-  2189: { floors: 3, ground: ["storeC", "storeB"], upper: "brickA", side: "brickB", trim: "dark", roof: "flat" },
+  2189: { floors: 3, ground: ["store", "store"], upper: "brick", side: "brick", trim: "dark", roof: "flat" },
   // 6 High Street: documented as a service/parking elevation, not a main frontage survey.
   7641: { floors: 2, ground: ["service"], upper: "service", side: "service", trim: "service", roof: "flat" }
 };
