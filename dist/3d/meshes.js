@@ -207,6 +207,8 @@ export function makeMaterials(anisotropy = 1) {
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     wallsBrick: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.brick, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     sidewalks: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.sidewalk }),
+    curb: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.sidewalk }),
+    roadEdge: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.asphalt }),
     roofs: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.roof, side: THREE.DoubleSide }),
     ground: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.asphalt }),
     trees: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
@@ -542,12 +544,16 @@ export function buildTerrainMeshes(cell, mats, boundary, H, stride, sea) {
 }
 
 // Gas-lamp style street lights every ~32 m along streets that have sidewalks, alternating sides.
-export function lightPool(pools, x, z, R, H, lift = 0.45) {
+export function lightPool(pools, x, z, R, H, lift = 0.45, axis = [1, 0]) {
+  const al = Math.hypot(axis[0], axis[1]) || 1, ax = axis[0] / al, az = axis[1] / al;
+  const px = -az, pz = ax, cross = 0.42;              // long along the street, soft across it
   const white = [1, 1, 1], n = 12, C = [x, H(x, z) + lift, z, 0.5, 0.5];
   for (let k = 0; k < n; k++) {
     const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
-    const p0x = x + Math.cos(a0) * R, p0z = z + Math.sin(a0) * R, p1x = x + Math.cos(a1) * R, p1z = z + Math.sin(a1) * R;
-    pools.flat(C, [p0x, H(p0x, p0z) + lift, p0z, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5], [p1x, H(p1x, p1z) + lift, p1z, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5], white);
+    const vx0 = Math.cos(a0), vz0 = Math.sin(a0), vx1 = Math.cos(a1), vz1 = Math.sin(a1);
+    const p0x = x + (ax * vx0 + px * vz0 * cross) * R, p0z = z + (az * vx0 + pz * vz0 * cross) * R;
+    const p1x = x + (ax * vx1 + px * vz1 * cross) * R, p1z = z + (az * vx1 + pz * vz1 * cross) * R;
+    pools.flat(C, [p0x, H(p0x, p0z) + lift, p0z, 0.5 + vx0 * 0.5, 0.5 + vz0 * 0.5], [p1x, H(p1x, p1z) + lift, p1z, 0.5 + vx1 * 0.5, 0.5 + vz1 * 0.5], white);
   }
 }
 function addLamps(cell, lines, H, posts, lanterns, pools, hp) {
@@ -580,7 +586,7 @@ function addLamps(cell, lines, H, posts, lanterns, pools, hp) {
     box(posts, x, z, y, y + 3.3, 0.06, white); box(posts, x, z, y + 3.3, y + 3.38, 0.2, white);
     box(lanterns, x, z, y + 3.38, y + 3.86, 0.15, white); box(posts, x, z, y + 3.86, y + 3.94, 0.21, white);
     hp.push(x, y + 3.62, z);
-    lightPool(pools, x, z, 7, H);                          // light pool draped over the ground, radius 7 m
+          lightPool(pools, x, z, 7, H, 0.45, [tx, tz]);         // stretched down the street; wet pavement reads as a soft lamp streak
   }
   if (!hp.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(hp, 3)); g.computeBoundingSphere();
@@ -590,7 +596,7 @@ function addLamps(cell, lines, H, posts, lanterns, pools, hp) {
 // Build all meshes for a cell. H(x, z) gives terrain height (m, NAVD88) anywhere loaded.
 export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   const stride = opts.stride || 1, sea = opts.sea ?? 0, seg = 2;
-  const walls = new Geo(), bricks = new Geo(), roofs = new Geo(), ground = new Geo(), sideG = new Geo();
+  const walls = new Geo(), bricks = new Geo(), roofs = new Geo(), ground = new Geo(), roadEdge = new Geo(), curb = new Geo(), sidewalk = new Geo();
   const group = new THREE.Group();
   group.name = "cell " + gx + "," + gy;
   const terrainMeshes = buildTerrainMeshes(cell, mats, boundary, H, stride, sea);
@@ -605,10 +611,10 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     const w = rd.width / 2, lw = WALK_Y + (i % 3) * 0.004;
     const open = (x, z) => index.at(x, z, i, 0.2) !== 2;
     // GIS left/right sidewalks follow the digitised direction: right = positive offsets, left = negative.
-    if (rd.sideR) { addRibbon(sideG, lines[i], [w + rd.sideR, w], lw, walk, 4, H, open); addCurb(sideG, lines[i], w, ROAD_Y - 0.02, lw, granite, -1, H, open); addCurb(sideG, lines[i], w + rd.sideR, -0.15, lw, skirt, 1, H, open); }
-    else addCurb(ground, lines[i], w, -0.15, ROAD_Y, asphalt, 1, H, open);
-    if (rd.sideL) { addRibbon(sideG, lines[i], [-w, -w - rd.sideL], lw, walk, 4, H, open); addCurb(sideG, lines[i], -w, ROAD_Y - 0.02, lw, granite, 1, H, open); addCurb(sideG, lines[i], -w - rd.sideL, -0.15, lw, skirt, -1, H, open); }
-    else addCurb(ground, lines[i], -w, -0.15, ROAD_Y, asphalt, -1, H, open);
+    if (rd.sideR) { addRibbon(sidewalk, lines[i], [w + rd.sideR, w], lw, walk, 4, H, open); addCurb(curb, lines[i], w, ROAD_Y - 0.02, lw, granite, -1, H, open); addCurb(roadEdge, lines[i], w + rd.sideR, -0.15, lw, skirt, 1, H, open); }
+    else addCurb(roadEdge, lines[i], w, -0.15, ROAD_Y, asphalt, 1, H, open);
+    if (rd.sideL) { addRibbon(sidewalk, lines[i], [-w, -w - rd.sideL], lw, walk, 4, H, open); addCurb(curb, lines[i], -w, ROAD_Y - 0.02, lw, granite, 1, H, open); addCurb(roadEdge, lines[i], -w - rd.sideL, -0.15, lw, skirt, -1, H, open); }
+    else addCurb(roadEdge, lines[i], -w, -0.15, ROAD_Y, asphalt, -1, H, open);
     addRibbon(ground, lines[i], [w, 0, -w], ROAD_Y, asphalt, 5, H);
   });
   // The Gedney / Margin square: hand-modelled civic buildings and streetscape (square.js).
@@ -642,9 +648,34 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   const haloGeo = addLamps(cell, lines, H, posts, lanterns, pools, hp);
   if (sq) { colliders.push(...sq.colliders); sq.flushLights(posts, pools); }
   // cast: buildings, lamps, trees; receive: everything solid
-  for (const [geo, mat, cast] of [[ground, mats.ground, false], [sideG, mats.sidewalks, false], [walls, mats.walls, true], [bricks, mats.wallsBrick, true], [roofs, mats.roofs, true], [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]]) {
+  const surfaceMeshes = [];
+  for (const [geo, mat, cast, profile] of [
+    [ground, mats.ground, false, "asphalt"], [roadEdge, mats.roadEdge, false, "roadEdge"],
+    [curb, mats.curb, false, "curb"], [sidewalk, mats.sidewalks, false, "sidewalk"],
+    [walls, mats.walls, true], [bricks, mats.wallsBrick, true], [roofs, mats.roofs, true],
+    [posts, mats.posts, true], [lanterns, mats.lanterns, false], [pools, mats.pools, false]
+  ]) {
     if (!geo || geo.empty) continue;
-    const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools; group.add(m);
+    const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools;
+    if (profile) {
+      m.userData.salemSurfaceProfile = profile;
+      m.userData.salemSurfaceId = `salem-cell:${gx}:${gy}/surface:${profile}`;
+      surfaceMeshes.push(m);
+    }
+    group.add(m);
+  }
+  const cellSurfaceId = `salem-cell:${gx}:${gy}`;
+  group.userData.salemSurfaceCellId = cellSurfaceId;
+  group.userData.salemSurfaceIds = surfaceMeshes.map(m => m.userData.salemSurfaceId);
+  const sky = mats.ground.userData?.salemSky;
+  if (sky?.registerSurfaceCell) sky.registerSurfaceCell(cellSurfaceId, surfaceMeshes, group);
+  else {
+    const clearSurfaceIds = () => {
+      for (const m of surfaceMeshes) delete m.userData.salemSurfaceId;
+      group.userData.salemSurfaceIds.length = 0;
+      group.removeEventListener("removed", clearSurfaceIds);
+    };
+    group.addEventListener("removed", clearSurfaceIds);
   }
   if (haloGeo) { const h = new THREE.Points(haloGeo, mats.halos); h.matrixAutoUpdate = false; h.renderOrder = 3; group.add(h); }
   if (fr) { colliders.push(...fr.colliders); for (const [geo, mat, cast] of fr.meshes()) { const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; group.add(m); } }
