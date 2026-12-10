@@ -7,6 +7,8 @@ import { CELL_SIZE, hash, random } from "./data.js";
 import { SQUARE, inSquare, makeSquareMaterials, buildSquareBuilding, buildSquareStreets } from "./square.js";
 import { makeFrontageMaterials, beginFrontages } from "./frontages.js";
 import { buildTreeKit } from "./trees.js";
+import { makeBuildingMaterials, buildGenericBuilding } from "./buildings.js";
+import { buildProps } from "./props.js";
 
 const BAY_W = 3.2, FLOOR_H = 3.0;          // façade texture tile = 4 bays × 2 floors
 const TEX_BAYS = 4, TEX_FLOORS = 2;
@@ -201,8 +203,10 @@ export function makeMaterials(anisotropy = 1) {
   const tex = makeTextures(anisotropy);
   const sq = makeSquareMaterials(anisotropy), fr = makeFrontageMaterials(anisotropy);
   Object.assign(tex, sq.tex, fr.tex);
+  const bk = makeBuildingMaterials(anisotropy);
+  if (bk?.tex) Object.assign(tex, bk.tex);
   return {
-    sq, fr,
+    sq, fr, bk,
     tex,
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     wallsBrick: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.brick, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
@@ -627,6 +631,8 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     const custom = buildSquareBuilding(b, H, mats, sq, roofs) || (fr && fr.building(b, roofs));
     if (custom) { colliders.push(custom); continue; }
     const r = random(hash(b.id));
+    const kitted = buildGenericBuilding(b, H, mats, { walls, bricks, roofs }, { rand: r, gx, gy, quality: opts.quality });
+    if (kitted) { colliders.push(kitted); continue; }
     const pal = b.area > 650 ? WALLS_LARGE : WALLS_SMALL;
     const wallHex = pal[Math.floor(r() * pal.length)], wallC = rgb(wallHex), wg = BRICK.has(wallHex) ? bricks : walls;
     const roofC = rgb(ROOFS[Math.floor(r() * ROOFS.length)]);
@@ -682,7 +688,8 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   if (sq) for (const [geo, mat, cast] of sq.meshes()) {
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; group.add(m);
   }
-  const allTrees = sq ? cell.trees.concat(sq.trees) : cell.trees;
+  // Drop trees whose trunk would stand in a carriageway (GIS tree points can sit on the road centreline).
+  const allTrees = (sq ? cell.trees.concat(sq.trees) : cell.trees).filter(t => index.at(t.x, t.z, -1, 0.4) !== 2);
   if (allTrees.length && !buildTreeKit(group, allTrees, H, mats, opts)) {
     const inst = new THREE.InstancedMesh(getTreeGeometry(), mats.trees, allTrees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -695,8 +702,10 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     inst.computeBoundingSphere(); inst.castShadow = inst.receiveShadow = true;
     group.add(inst);
   }
+  const propPosts = [];
+  colliders.push(...(buildProps(group, cell, { H, mats, index, lines, gx, gy, quality: opts.quality, colliders, posts: propPosts }) || []));
   group.updateMatrixWorld(true);
-  return { group, colliders, trees: allTrees.filter(t => (t.k ?? 1) > 0.6).map(t => [t.x, t.z]).concat(sq ? sq.poles : []), roads: cell.roads, index, extraPaved: sq ? sq.paved : [], count: cell.buildings.length, terrainMeshes, stride, cell };
+  return { group, colliders, trees: allTrees.filter(t => (t.k ?? 1) > 0.6).map(t => [t.x, t.z]).concat(sq ? sq.poles : [], propPosts), roads: cell.roads, index, extraPaved: sq ? sq.paved : [], count: cell.buildings.length, terrainMeshes, stride, cell };
 }
 
 export function disposeGroup(group) {
