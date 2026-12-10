@@ -159,7 +159,7 @@ function buildOne() {
   const job = state.buildQueue.shift(); if (!job) return relod();
   if (state.cells.has(job.k)) return;
   const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
-  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea });
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: state.quality });
   built.gx = job.cx; built.gy = job.cy;
   state.cells.set(job.k, built); scene.add(built.group);
 }

@@ -186,3 +186,14 @@ The block bounded by Norman St, Margin St, Gedney St and Holyoke Square, plus Ri
 - It needs esbuild and a browser with DecompressionStream: Chrome/Edge 80+, Firefox 113+, Safari 16.4+.
 - `build/` is git-ignored. Rebuild the file rather than committing it.
 
+
+## Extension hooks for parallel work
+
+So that several contributors can work without editing the same file:
+
+- `frontages.js`: `FRONTAGES[footprintSourceId] = (b, H, M, bag, roofs) => collider | null`. `meshes.js` asks it about every footprint that `square.js` does not own. Its materials come from `makeFrontageMaterials()`; list `[material, snowK, wetK]` in `patches` to get weather.
+- `trees.js`: `buildTreeKit(group, trees, H, mats, opts)`. Return `true` when the kit placed a cell's trees, or `false` to keep the built-in instanced trees. `opts.quality` is passed in.
+- `sky.js`: `sky.register(mat, snowK, wetK)` and `sky.unregister(mat)` for materials created after start-up (characters, NPCs, props).
+- `square.js` exports `kit`, its building helpers (`facade`, `parapetRoof`, `obox`, `rectCollider` and more), for reuse.
+
+Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`.

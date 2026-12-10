@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import { CELL_SIZE, hash, random } from "./data.js";
 import { SQUARE, inSquare, makeSquareMaterials, buildSquareBuilding, buildSquareStreets } from "./square.js";
+import { makeFrontageMaterials, beginFrontages } from "./frontages.js";
+import { buildTreeKit } from "./trees.js";
 
 const BAY_W = 3.2, FLOOR_H = 3.0;          // façade texture tile = 4 bays × 2 floors
 const TEX_BAYS = 4, TEX_FLOORS = 2;
@@ -197,10 +199,10 @@ function makeTextures(anisotropy) {
 
 export function makeMaterials(anisotropy = 1) {
   const tex = makeTextures(anisotropy);
-  const sq = makeSquareMaterials(anisotropy);
-  Object.assign(tex, sq.tex);
+  const sq = makeSquareMaterials(anisotropy), fr = makeFrontageMaterials(anisotropy);
+  Object.assign(tex, sq.tex, fr.tex);
   return {
-    sq,
+    sq, fr,
     tex,
     walls: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.facade, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
     wallsBrick: new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.brick, emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: 0 }),
@@ -611,10 +613,12 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
   });
   // The Gedney / Margin square: hand-modelled civic buildings and streetscape (square.js).
   const sq = buildSquareStreets(cell, H, mats, lines);
+  // Hand-built Salem frontages keyed by footprint source ID (frontages.js).
+  const fr = beginFrontages(cell, H, mats);
 
   const colliders = [];
   for (const b of cell.buildings) {
-    const custom = buildSquareBuilding(b, H, mats, sq, roofs);
+    const custom = buildSquareBuilding(b, H, mats, sq, roofs) || (fr && fr.building(b, roofs));
     if (custom) { colliders.push(custom); continue; }
     const r = random(hash(b.id));
     const pal = b.area > 650 ? WALLS_LARGE : WALLS_SMALL;
@@ -643,11 +647,12 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = mat !== mats.pools; group.add(m);
   }
   if (haloGeo) { const h = new THREE.Points(haloGeo, mats.halos); h.matrixAutoUpdate = false; h.renderOrder = 3; group.add(h); }
+  if (fr) { colliders.push(...fr.colliders); for (const [geo, mat, cast] of fr.meshes()) { const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; group.add(m); } }
   if (sq) for (const [geo, mat, cast] of sq.meshes()) {
     const m = new THREE.Mesh(geo.build(), mat); m.matrixAutoUpdate = false; m.castShadow = cast; m.receiveShadow = true; group.add(m);
   }
   const allTrees = sq ? cell.trees.concat(sq.trees) : cell.trees;
-  if (allTrees.length) {
+  if (allTrees.length && !buildTreeKit(group, allTrees, H, mats, opts)) {
     const inst = new THREE.InstancedMesh(getTreeGeometry(), mats.trees, allTrees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
     allTrees.forEach((t, i) => {

@@ -739,3 +739,7 @@ function flag(g, x, y, z, w, h, dir) {
     g.tri(P(i, 0), P(i + 1, 0), P(i + 1, 1), WHITE, [-Math.sin(a), 0, Math.cos(a)]); g.tri(P(i, 0), P(i + 1, 1), P(i, 1), WHITE, [-Math.sin(a), 0, Math.cos(a)]);
   }
 }
+
+// Shared building kit for other modules (frontages.js and later work). Read the functions above for
+// argument meanings; they are used unchanged by the square's own builders, so treat them as stable.
+export const kit = { rgb, shade, PX, bricks, glassFill, muntins, ccw, quad, frame, fp, obox, ybox, tube, globe, beam, cap, inset, norm2, facade, parapetRoof, groundStats, pediment, patch, strip, rectCollider };

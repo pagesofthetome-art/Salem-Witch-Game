@@ -339,12 +339,19 @@ export class Sky {
     };
     mat.customProgramCacheKey = () => "salemsky" + (surf ? 1 : 0) + (this.lite ? "L" : "");
     mat.needsUpdate = true; this.patched.push(mat);
-    if (surf) this.surfaces.push({ u, snowK, wetK });
+    if (surf) this.surfaces.push({ u, snowK, wetK, mat });
+  }
+  // For modules that create materials after start-up (characters, NPCs, streamed props): fog, night,
+  // wetness and snow apply exactly as for the city. Call unregister before disposing the material.
+  register(mat, snowK = 0, wetK = 0) { if (mat && !this.patched.includes(mat)) this.patch(mat, snowK, wetK); return mat; }
+  unregister(mat) {
+    const i = this.patched.indexOf(mat); if (i >= 0) this.patched.splice(i, 1);
+    this.surfaces = this.surfaces.filter(s => s.mat !== mat);
   }
   attach(mats, extra = []) {
     this.patch(mats.terrain, 0.95, 0.18); this.patch(mats.ground, 0.55, 0.4); this.patch(mats.sidewalks, 0.75, 0.3); this.patch(mats.roofs, 0.9, 0.25); this.patch(mats.trees, 0.45, 0.1);
     for (const m of [mats.walls, mats.wallsBrick, mats.water, mats.posts, mats.lanterns, ...extra]) this.patch(m);
-    if (mats.sq) for (const [m, snowK, wetK] of mats.sq.patches) this.patch(m, snowK, wetK);
+    for (const set of [mats.sq, mats.fr]) if (set) for (const [m, snowK, wetK] of set.patches) this.patch(m, snowK, wetK);
     this.mats = mats;
   }
 

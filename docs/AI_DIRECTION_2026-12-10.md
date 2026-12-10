@@ -31,11 +31,13 @@ Until PR #10 lands, branch 3D work from `claude/eager-bardeen-dom8s4`, not from 
 
    | System | Owner file | Seam to use |
    |---|---|---|
-   | Time, sun, sky, fog, rain/snow, wetness, lightning, shadows | `dist/3d/sky.js` | `Sky.attach(mats, extra)` patches every material for fog, wetness, snow and night. Every new material you add must go through it, or through a `sky.register(mat)` helper added there. |
+   | Time, sun, sky, fog, rain/snow, wetness, lightning, shadows | `dist/3d/sky.js` | `Sky.attach(mats, extra)` patches every material for fog, wetness, snow and night. Every new material you add must go through it. Materials created later (characters, NPCs, props) use `sky.register(mat, snowK, wetK)` and `sky.unregister(mat)` before disposal. |
    | Cell streaming, terrain, roads, sidewalks, curbs, generic buildings, trees, lamps | `dist/3d/meshes.js` | `buildCell()`; `RoadIndex.at(x, z)` returns 2 for carriageway, 1 for sidewalk and 0 for neither. `ROAD_Y = 0.24` and `WALK_Y = 0.38`. |
-   | Hand-built buildings and street furniture | `dist/3d/square.js` → `BUILDERS[footprintSourceId]` | Add new hand-built buildings in a new module that registers in the same way (see lane 3). Do not grow `square.js` itself. |
+   | Hand-built buildings around Gedney/Margin | `dist/3d/square.js` → `BUILDERS[footprintSourceId]` | Leave as is; it is the worked example. |
+   | Hand-built Salem frontages elsewhere | `dist/3d/frontages.js` → `FRONTAGES[footprintSourceId]` (lane 3) | Hook already wired into `meshes.js`. Add entries and materials here only. |
+   | Street-tree models | `dist/3d/trees.js` → `buildTreeKit()` (lane 4) | Hook already wired into `meshes.js`. Return `false` to keep the built-in trees. |
    | Player movement, camera, input | `dist/3d/main.js` | `surfaceLift()`, `move()`, `pushOut()`, `insideBuilding()`. |
-   | Characters and NPCs | new `dist/3d/characters.js` (lane 1) | The interface the V04 build already passes in. |
+   | Characters and NPCs | new `dist/3d/characters.js` (lane 1) | The interface the V04 build already passes in, plus `sky.register`. |
 
 3. **Phones, with a real reference device.** The owner plays on a **Samsung Galaxy S25** and reports that the current build runs mostly fine on it. The owner has also asked for a quality product rather than a capped frame rate.
    - **High** quality is tuned for the S25 class of phone and for desktop. Spend headroom there on lighting, materials and density.
@@ -62,13 +64,23 @@ Until PR #10 lands, branch 3D work from `claude/eager-bardeen-dom8s4`, not from 
 
 ## 3. Lanes, in merge order
 
+Three models take these four lanes, one per handoff package. Each model's brief and manager's note are in `docs/briefs/`.
+
+| Model | Lanes | Files it owns |
+|---|---|---|
+| Renderer & weather | 2 | `sky.js`; the road, sidewalk and curb section of `meshes.js` |
+| Characters & environment | 1 and 4 | `characters.js`, `trees.js`, `main.js`, `index.html`, `vendor/` addons |
+| Urban assets | 3 | `frontages.js`, plus new texture files it adds |
+
+Nobody else edits a file that another model owns. If you need a change there, put the request in your PR description.
+
 ### Lane 1: characters into the build (`ai/characters-integration`)
 
 From the master handoff: V04's `characters.js` plus the material-preservation patch.
 
 - Bring in `characters.js`, the GLTFLoader / SkeletonUtils / BufferGeometryUtils addons **from the exact three r180 already vendored** (no second three.js copy), and `UAL1_Core4.glb`. Commit its CC0 licence text with it.
 - Merge `character-materials.mjs` **in the same PR**. V04 swaps every GLB material for a flat Lambert, which throws away the authored maps. Keep the authored material class on Medium and High; use Lambert on Low.
-- Route character materials through `Sky.attach`. V04 dropped the avatar from it, so characters ignore rain wetness, snow, fog and night.
+- Route character materials through `sky.register(mat)`, and call `sky.unregister(mat)` when an NPC is disposed. V04 dropped the avatar from `Sky.attach`, so characters ignore rain wetness, snow, fog and night.
 - Keep the primitive cloaked walker as the fallback if the GLB fails to load.
 - Keep first person as the default view until the owner decides otherwise. V04 switched it to third person.
 - NPCs walk only where `RoadIndex.at()` returns 1 (sidewalk), plus the square's plaza. Never on the carriageway, never in water.
@@ -96,9 +108,9 @@ From renderer V5: `CURRENT_BUILD_RENDERER_ANALYSIS.md` and `INTEGRATION_CHECKLIS
 
 From the urban module.
 
-- Generalize the `square.js` pattern: create `dist/3d/frontages.js` exporting a registry keyed by **GIS footprint source ID**. `meshes.js` consults it beside `BUILDERS`.
+- Fill `dist/3d/frontages.js`. It is already wired: `meshes.js` asks `FRONTAGES[sourceId]` for every footprint that `square.js` does not own. The contract is in the file's header, and a test entry was proven to build meshes and colliders.
   - Each entry fits the real footprint, has a measured or flagged height, and declares its façade bays and materials.
-  - Use `square.js`'s `facade()`, `parapetRoof()` and `rectCollider()` helpers. Export them; do not copy them.
+  - Use `square.js`'s helpers (`facade`, `parapetRoof`, `obox`, `rectCollider` and more) through `import { kit } from "./square.js"`. Do not copy them.
 - Convert the address cards into a lookup from footprint ID to address and road-view tasks. Only buildings whose views have been confirmed get a hand-built entry. Keep the rest procedural, with estimated labels.
 - The Essex St A01 GLB (3.5 MB for one building) is a reference, not a runtime asset. Rebuild it as a `frontages.js` entry, or cut it to a few hundred KB with shared materials before considering a GLB path.
 - The four PBR families and the decal atlases are original procedural art and can be used.
@@ -112,7 +124,7 @@ From the urban module.
 From the master handoff: the vegetation and horror-tree generators.
 
 - Pick **one** generator: Rebuilt, 44-mesh or Horror. Compare pivots, scale, triangles per tree, and how they read at night and in fog. Document the choice.
-- Use it to replace the cone/sphere trees in `meshes.js` behind a quality switch, with instancing, keyed to the street-tree layer's positions (and species, where present).
+- Put it in `dist/3d/trees.js` → `buildTreeKit()`. It is already wired into `meshes.js` and receives `opts.quality`. Use it to replace the cone/sphere trees behind a quality switch, with instancing, keyed to the street-tree layer's positions (and species, where present).
   - Keep Low on the current cheap trees.
   - Keep `square.js`'s extra trees on the same kit.
 - Do not commit the FBX sources (licence unverified). Commit the generator code only if it was written fresh and contains no converted FBX vertex data.
@@ -139,7 +151,7 @@ Give each model only its own brief, the branch name and this file.
 **Character / NPC model.**
 > You own lane 1. Port V04's `characters.js` and your material-preservation helper into the current `dist/3d/` as one PR on `ai/characters-integration`.
 > - Use the vendored three r180 addons only.
-> - Route character materials through `Sky.attach`.
+> - Route character materials through `sky.register` / `sky.unregister`.
 > - Use Lambert on Low and authored materials on Medium/High.
 > - Keep the primitive fallback avatar and first person as the default.
 > - Keep NPCs on `RoadIndex` sidewalks (value 1) with stable seeds.
@@ -149,7 +161,7 @@ Give each model only its own brief, the branch name and this file.
 
 **Urban asset production model.**
 > You own lane 3. Turn your address cards into a footprint-ID lookup.
-> - Build confirmed buildings as entries in a new `dist/3d/frontages.js` registry keyed by GIS footprint source ID. Follow `square.js`'s `BUILDERS` and use its exported helpers.
+> - Build confirmed buildings as entries in the `dist/3d/frontages.js` registry keyed by GIS footprint source ID. Follow `square.js`'s `BUILDERS` and use its helpers via `import { kit } from "./square.js"`.
 > - Mark every height and unseen elevation as estimated unless measured.
 > - Rebuild Essex A01 procedurally instead of shipping the 3.5 MB GLB.
 > - Your PBR maps can ship at 1024² or smaller, with canvas textures as the fallback.
