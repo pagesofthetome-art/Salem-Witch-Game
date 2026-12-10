@@ -193,8 +193,11 @@ So that several contributors can work without editing the same file:
 
 - `frontages.js`: `FRONTAGES[footprintSourceId] = (b, H, M, bag, roofs) => collider | null`. `meshes.js` asks it about every footprint that `square.js` does not own. Its materials come from `makeFrontageMaterials()`; list `[material, snowK, wetK]` in `patches` to get weather.
 - `trees.js`: `buildTreeKit(group, trees, H, mats, opts)`. Return `true` when the kit placed a cell's trees, or `false` to keep the built-in instanced trees. `opts.quality` is passed in.
+- `buildings.js`: `buildGenericBuilding(b, H, mats, { walls, bricks, roofs }, { rand, gx, gy, quality })` returns a collider to replace the built-in walls/roof of any footprint that neither `square.js` nor `frontages.js` owns, or `null` to keep it. `makeBuildingMaterials(anisotropy)` runs once; its result is `mats.bk` and its `tex` is merged into `mats.tex`.
+- `props.js`: `buildProps(group, cell, { H, mats, index, lines, gx, gy, quality, colliders, posts })` runs once per cell after trees and returns building-style colliders; push thin posts into `posts` as `[x, z]` to collide like tree trunks.
+- Trees whose point falls inside a carriageway are dropped before `buildTreeKit` is called.
 - `sky.js`: `sky.register(mat, snowK, wetK)` and `sky.unregister(mat)` for materials created after start-up (characters, NPCs, props).
 - `assets.js`: `assetURL(path)` for GLB and texture files under `dist/3d/assets/`. The single-file build embeds that folder automatically.
 - `square.js` exports `kit`, its building helpers (`facade`, `parapetRoof`, `obox`, `rectCollider` and more), for reuse.
 
-Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`.
+Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`; round-2 lanes and briefs are in `docs/briefs/round2/`.

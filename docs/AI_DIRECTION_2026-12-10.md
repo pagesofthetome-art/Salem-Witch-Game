@@ -6,6 +6,8 @@ This document answers the three handoff packages delivered on 2026-12-10:
 - `CHIMERA_SALEM_RENDER_WEATHER_LIGHTING_HANDOFF_V6`, the renderer bundle. Its current code is V5.
 - `CHIMERA_SALEM_URBAN_ASSET_PRODUCTION_HANDOFF_V2`. It holds the Salem Model Production Module v1: address cards, road-view tasks, PBR materials, decals and the Essex St frontage prototype.
 
+> **Round 2 (current):** round 1 is integrated (PR #15). The look-and-accuracy pass from the owner's Galaxy S25 review is in [`docs/briefs/round2/`](briefs/round2/): `VISUAL_STANDARD.md` (shared rules, reference captures, palette, asset rights, budget) plus one brief and manager's note per helper. Where round 2 and the lanes below differ, round 2 wins.
+
 Read `AGENTS.md` and `AI_TASK_BOARD.md` first. Where this document is more specific, it wins for the 3D route (`dist/3d/`).
 
 ## 1. Where the real build is
