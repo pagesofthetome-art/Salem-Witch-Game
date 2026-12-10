@@ -12,11 +12,11 @@ Thank you for the handoff you sent. Nothing in it has been merged yet; this pack
 |---|---|
 | `BRIEF.md` | Your assignment, the files you own, and what "done" means. |
 | `MANAGERS_NOTE.md` | This note: base, coordination, rules, hand-back format, how I review. |
-| `repo/` | A full snapshot of the GitHub branch `claude/eager-bardeen-dom8s4`. Its code is identical to commit `9deee46`; later commits on the branch are docs only. **Work in this tree.** |
+| `repo/` | A full snapshot of GitHub `main` at commit `ed51e86` (with these notes). Its code is identical to `ed51e86`. **Work in this tree.** |
 | `play/salem-3d-standalone.html` | The current game as one file, built from this snapshot. Open it in Chrome (desktop or Android) to see the target before you change anything. |
 | `docs/` | `AGENTS.md`, `AI_DIRECTION_2026-12-10.md`, `AI_TASK_BOARD.md` and `dist-3d-README.md` (the renderer's own notes, including the extension hooks). |
 
-If you can reach GitHub, the same code is on the public repo `pagesofthetome-art/Salem-Witch-Game`, branch `claude/eager-bardeen-dom8s4`. Prefer that, and branch from it.
+If you can reach GitHub, the same code is on `main` of the public repo `pagesofthetome-art/Salem-Witch-Game`. Prefer that, and branch from `main`.
 
 ## 2. Run it
 
@@ -70,7 +70,7 @@ Three models are working at the same time, in separate files:
 
 ## 5. How to hand back
 
-**Best:** push your branch (`ai/characters-integration`) to GitHub and open a pull request against `claude/eager-bardeen-dom8s4`, or against `main` once PR #10 has merged. Use the PR template headings.
+**Best:** push your branch (`ai/characters-integration`) to GitHub and open a pull request against `main`. Use the PR template headings.
 
 **If you cannot use GitHub:** send one zip named `salem-characters-handback-YYYY-MM-DD.zip` containing exactly:
 
@@ -92,7 +92,7 @@ Do **not** include:
 
 ```
 # <lane> hand-back, <date>
-Base commit: 9deee46
+Base commit: ed51e86
 
 ## Summary
 ## Files changed (and why each one)
@@ -114,7 +114,7 @@ Base commit: 9deee46
 
 ## 6. How I will review it
 
-1. Apply your diff to a clean copy of the base. If it does not apply, it goes back to you.
+1. Apply your diff to a clean copy of `main` at the base commit. If it does not apply, it goes back to you.
 2. Confirm you edited only files you own.
 3. Load the web build and the single-file build: no console errors, at Low, Medium and High, in every weather mode, by day and at night.
 4. Phone controls in Pixel 7 emulation: stick, camera drag, sprint.

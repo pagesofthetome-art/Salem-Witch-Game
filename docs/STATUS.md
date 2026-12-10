@@ -1,6 +1,6 @@
 # Salem Witch Game status
 
-Updated: 2026-12-09
+Updated: 2026-12-10
 
 ## Canonical source
 
@@ -24,10 +24,10 @@ The 3D route reads the existing Salem GIS cell dataset in `dist/data/salem/`. Fo
 
 ## Parallel AI coordination
 
-Use `AI_TASK_BOARD.md` and GitHub Issues with isolated branches and PRs. PR #12 integrated the renderer core. PR #10 remains open in a dirty merge state with 609 changed files, including a terrain-data expansion; review that separately before merging.
+Use `AI_TASK_BOARD.md` and GitHub Issues with isolated branches and PRs. PR #12 integrated an early renderer snapshot. PR #10 (merged 2026-12-10, `ed51e86`) brought `main` up to the current renderer: 2 m lidar terrain, persistent day/night and weather, raised sidewalks and curbs, the Gedney/Margin square, landscape phone controls, and extension hooks for parallel work. Three contributing models have lanes and briefs in `docs/briefs/` (see `docs/AI_DIRECTION_2026-12-10.md`).
 
 ## Next work
 
 1. Review the 3D route on Android and desktop, then tune mobile frame time and controls.
-2. Review PR #10 terrain data in a bounded change set.
+2. Review the three lane PRs (road surfaces, characters, frontages) as they arrive, one at a time; then rebase PR #14 and publish the merged build to the Site.
 3. Continue the GIS coverage audit (#5), asset provenance catalog (#2), platform decision (#3), and engine-neutral NPC/RPG contract (#4).

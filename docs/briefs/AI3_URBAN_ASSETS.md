@@ -2,7 +2,7 @@
 
 **Your lane:** Salem frontages and buildings (lane 3 in `docs/AI_DIRECTION_2026-12-10.md`).
 **Branch:** `ai/building-frontages`.
-**Base:** commit `9deee46` on `claude/eager-bardeen-dom8s4` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). It is also the `repo/` folder in your package.
+**Base:** `main` at commit `ed51e86` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). Branch from `main` and open your PR against `main`. It is also the `repo/` folder in your package.
 
 Your Model Production Module v1 (address cards, road-view tasks, PBR families, decals and the Essex St A01 prototype) is not in the game yet. This lane turns it into real buildings, without anyone else's files changing.
 

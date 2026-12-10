@@ -10,23 +10,19 @@ Read `AGENTS.md` and `AI_TASK_BOARD.md` first. Where this document is more speci
 
 ## 1. Where the real build is
 
-| Copy | What it actually is |
+**Update:** PR #10 was merged into `main` on 2026-12-10 (merge commit `ed51e86`). `main` is now the current renderer: 2 m lidar terrain, the persistent day/night and weather (`sky.js`), raised sidewalks with curbs and a road index, the hand-built Gedney/Margin square (`square.js`), the landscape phone controls, and the extension hooks (`frontages.js`, `trees.js`, `sky.register`, `assetURL`, `square.js`'s `kit`). Branch all 3D work from `main`.
+
+| Copy | What it is |
 |---|---|
-| `main` → `dist/3d/` | An older snapshot, from the 12-09 "Salem 3D Walk" zip (PR #12). It is byte-identical to branch commit `baec7ee`. It has no lidar terrain, no `sky.js`, no `square.js` and no phone controller. |
-| `claude/eager-bardeen-dom8s4` → `dist/3d/` (PR #10) | **The current renderer.** It has 2 m lidar terrain, the persistent day/night and weather (`sky.js`), raised sidewalks with curbs and a road index, the hand-built Gedney/Margin square (`square.js`), and the landscape phone controls (8-way stick, camera look, sprint, gamepad). The board describes PR #10 as "terrain data", but it is the whole renderer line since PR #12. It has been updated from `main` and has no conflicts. |
-| "playable-build-V04" (in the master handoff) | PR #10's build, plus `characters.js`, the GLTF loader and helpers, and a 65-bone mannequin GLB. Only `main.js` (about 70 lines) and `index.html` (about 34 lines) were changed. `meshes.js`, `sky.js`, `square.js` and `data.js` are untouched. |
+| `main` → `dist/3d/` | **The current renderer.** Work from here. |
+| "playable-build-V04" (in the master handoff) | The pre-hooks version of this build, plus `characters.js`, the GLTF loader and helpers, and a 65-bone mannequin GLB. Only `main.js` (about 70 lines) and `index.html` (about 34 lines) were changed. Port that work onto `main` (lane 1); do not copy V04 over it. |
 | Renderer V5/V6, NPC v2, vegetation, urban module | Stand-alone modules. **None of them has been run inside the game.** |
 
-**Step 0, for the maintainer:**
-
-1. Land PR #10 on `main`. If you want the 600-odd terrain JSON cells reviewed on their own, split them into a separate PR first.
-2. Then rebase PR #14 (the triangle and draw-call HUD). It touches only two lines of `main.js` and is useful to every lane below.
-
-Until PR #10 lands, branch 3D work from `claude/eager-bardeen-dom8s4`, not from `main`.
+Next for the maintainer: rebase PR #14 (the triangle and draw-call HUD) on `main`. It touches two lines of `main.js` and is useful to every lane below.
 
 ## 2. Ground rules that apply to every model
 
-1. **Deliver pull requests, not whole-build zips.** One branch and one PR per lane, against `main` (or against the PR #10 branch until it lands). A Drive zip is fine as a mirror, but name the commit SHA it was built from. Stop renaming whole copies (V04, V6-containing-V5, a zip inside a zip inside a zip). One change log per lane, in its PR.
+1. **Deliver pull requests, not whole-build zips.** One branch and one PR per lane, against `main`. A Drive zip is fine as a mirror, but name the commit SHA it was built from. Stop renaming whole copies (V04, V6-containing-V5, a zip inside a zip inside a zip). One change log per lane, in its PR.
 2. **One owner per system.** Do not add a second copy of any system in the table below. Extend the owner through its seam.
 
    | System | Owner file | Seam to use |
@@ -141,7 +137,7 @@ From the master handoff: the vegetation and horror-tree generators.
 Give each model only its own brief, the branch name and this file.
 
 **Renderer / lighting model.**
-> You own lane 2 in `docs/AI_DIRECTION_2026-12-10.md`. Work in the real build (`dist/3d/` on `main` once PR #10 lands; until then, the `claude/eager-bardeen-dom8s4` branch), on branch `ai/road-surfaces`.
+> You own lane 2 in `docs/AI_DIRECTION_2026-12-10.md`. Work in the real build (`dist/3d/` on `main`), on branch `ai/road-surfaces`.
 > - Split asphalt, curb/skirt and sidewalk into separate meshes in `meshes.js`.
 > - Replace `sky.js`'s world-up `uSheen` with your V5 asphalt profile, driven by the wetness and snow `sky.js` already accumulates.
 > - Do not add a composer, SSR, a second sun, a second clock or WebGPU in this lane.
@@ -177,7 +173,7 @@ Give each model only its own brief, the branch name and this file.
 
 ## 5. What was checked for this direction
 
-- I diffed V04's web files against the PR #10 branch: only `main.js` and `index.html` changed, and `characters.js` was added.
+- I diffed V04's web files against the PR #10 build: only `main.js` and `index.html` changed, and `characters.js` was added.
 - I confirmed that `main`'s `dist/3d/` and `tools/stage_artifact.py` match branch commit `baec7ee`.
 - I read these handoff documents: the master README, change log and licence notes; the renderer V5 analysis, roadmap and integration checklist; material preservation; the NPC/player design module; and the urban module's handoff and data sources.
 - No module from the three packages has been run inside the game yet. The phone figures above are rules, not measurements. The only real-device report so far is the owner's: the current build runs mostly fine on a Galaxy S25.
