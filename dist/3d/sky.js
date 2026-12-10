@@ -42,9 +42,19 @@ function h32(a, b = 0) {
   x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); x ^= x >>> 12; x = Math.imul(x, 0x297a2d39); x ^= x >>> 15;
   return (x >>> 0) / 4294967296;
 }
-const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const clamp01 = v => clamp(v, 0, 1);
+const finite = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const kelvinToHex = kelvin => {
+  const t = clamp(kelvin, 1000, 12000) / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t <= 19 ? 0 : t <= 66 ? 138.5177312231 * Math.log(t - 10) - 305.0447927307 : 255;
+  const c = [r, g, b].map(v => clamp(Math.round(v), 0, 255));
+  return (c[0] << 16) | (c[1] << 8) | c[2];
+};
 
 // Real local time in Salem, as hours since Jan 1 of the current year (local midnight).
 function salemNow() {
@@ -87,6 +97,63 @@ const COL = {
 };
 const SHADOW = { medium: [1024, 55], high: [2048, 95] };
 const SPLASH = { low: 250, medium: 600, high: 1000 };
+
+// Material response is explicit so road paint, stone, foliage and future agent-authored
+// surfaces never inherit asphalt's sheen by accident. Values are linear F0 reflectance.
+export const SURFACE_PROFILES = Object.freeze({
+  asphalt: Object.freeze({ dryReflectivity: 0.006, wetReflectivity: 0.105, dryRoughness: 0.96, wetRoughness: 0.58, wetDarkening: 0.20, sunSpecular: 0.24 }),
+  roadEdge: Object.freeze({ dryReflectivity: 0.002, wetReflectivity: 0.012, dryRoughness: 0.99, wetRoughness: 0.93, wetDarkening: 0.08, sunSpecular: 0.025 }),
+  curb: Object.freeze({ dryReflectivity: 0.003, wetReflectivity: 0.018, dryRoughness: 0.96, wetRoughness: 0.88, wetDarkening: 0.10, sunSpecular: 0.04 }),
+  sidewalk: Object.freeze({ dryReflectivity: 0.003, wetReflectivity: 0.034, dryRoughness: 0.98, wetRoughness: 0.82, wetDarkening: 0.12, sunSpecular: 0.08 }),
+  paver: Object.freeze({ dryReflectivity: 0.004, wetReflectivity: 0.038, dryRoughness: 0.95, wetRoughness: 0.78, wetDarkening: 0.12, sunSpecular: 0.10 }),
+  paint: Object.freeze({ dryReflectivity: 0.012, wetReflectivity: 0.022, dryRoughness: 0.66, wetRoughness: 0.50, wetDarkening: 0.035, sunSpecular: 0.06 }),
+  vehicle: Object.freeze({ dryReflectivity: 0.035, wetReflectivity: 0.10, dryRoughness: 0.48, wetRoughness: 0.32, wetDarkening: 0.04, sunSpecular: 0.18 }),
+  terrain: Object.freeze({ dryReflectivity: 0.001, wetReflectivity: 0.014, dryRoughness: 0.99, wetRoughness: 0.91, wetDarkening: 0.08, sunSpecular: 0.025 }),
+  roof: Object.freeze({ dryReflectivity: 0.003, wetReflectivity: 0.046, dryRoughness: 0.95, wetRoughness: 0.71, wetDarkening: 0.12, sunSpecular: 0.14 }),
+  foliage: Object.freeze({ dryReflectivity: 0.001, wetReflectivity: 0.008, dryRoughness: 0.96, wetRoughness: 0.84, wetDarkening: 0.05, sunSpecular: 0.015, subsurface: 0.08 }),
+  generic: Object.freeze({ dryReflectivity: 0.01, wetReflectivity: 0.03, dryRoughness: 0.84, wetRoughness: 0.72, wetDarkening: 0.06, sunSpecular: 0.08, subsurface: 0 })
+});
+
+export function getWetSurfaceState(profileName, wetness = 0, snow = 0) {
+  const p = SURFACE_PROFILES[profileName] || SURFACE_PROFILES.generic;
+  const wet = clamp01(wetness) * (1 - clamp01(snow));
+  return {
+    profile: SURFACE_PROFILES[profileName] ? profileName : "generic",
+    wetness: wet,
+    reflectivity: lerp(p.dryReflectivity, p.wetReflectivity, wet),
+    roughness: lerp(p.dryRoughness, p.wetRoughness, wet),
+    darkening: wet * p.wetDarkening,
+    sunSpecular: p.sunSpecular, subsurface: p.subsurface || 0
+  };
+}
+
+// Scalar presets alter the existing sky-owned light rig without adding a second sun,
+// clock, exposure controller or color grade. They intentionally do not tint daytime hues.
+export const LIGHT_RIG_PRESETS = Object.freeze({
+  natural: Object.freeze({ sun: 1, moon: 1, ambient: 1, scatter: 1, practical: 1, exposure: 1 }),
+  coastalFog: Object.freeze({ sun: 0.92, moon: 0.96, ambient: 0.98, scatter: 1.16, practical: 1.10, exposure: 1 }),
+  wetNight: Object.freeze({ sun: 1, moon: 1.04, ambient: 0.96, scatter: 1.04, practical: 1.14, exposure: 1.01 }),
+  storm: Object.freeze({ sun: 0.78, moon: 0.82, ambient: 0.94, scatter: 0.92, practical: 1.16, exposure: 1 }),
+  snowfall: Object.freeze({ sun: 0.94, moon: 1, ambient: 1.04, scatter: 1.08, practical: 1.04, exposure: 1 })
+});
+
+// Agent-authored local-light roles. Real lights are quality-budgeted; Low remains free of
+// additional scene lights, while emissive geometry and the original sky rig still work.
+export const LIGHTING_ROLES = Object.freeze({
+  candle: Object.freeze({ kind: "point", kelvin: 1900, color: 0xffb66f, intensity: 0.72, range: 4.8, flicker: 0.24, priority: 3 }),
+  candelabra: Object.freeze({ kind: "point", kelvin: 2050, color: 0xffbd79, intensity: 1.05, range: 7.2, flicker: 0.18, priority: 4 }),
+  lantern: Object.freeze({ kind: "point", kelvin: 2250, color: 0xffc77f, intensity: 1.0, range: 8.5, flicker: 0.09, priority: 4 }),
+  street_lamp: Object.freeze({ kind: "point", kelvin: 2350, color: 0xffd4a0, intensity: 1.5, range: 12, flicker: 0.035, priority: 5 }),
+  porch_light: Object.freeze({ kind: "point", kelvin: 2550, color: 0xffd7aa, intensity: 0.8, range: 7, flicker: 0.025, priority: 3 }),
+  window: Object.freeze({ kind: "point", kelvin: 2450, color: 0xffd1a0, intensity: 0.42, range: 3.2, flicker: 0.018, priority: 1 }),
+  torch: Object.freeze({ kind: "point", kelvin: 1850, color: 0xffa956, intensity: 1.8, range: 11.5, flicker: 0.31, priority: 5 }),
+  hearth: Object.freeze({ kind: "spot", kelvin: 2050, color: 0xffbd75, intensity: 2.3, range: 14, angle: 1.0, penumbra: 0.65, flicker: 0.14, priority: 5 }),
+  moonwell: Object.freeze({ kind: "point", kelvin: 8500, color: 0x93addd, intensity: 0.5, range: 9, flicker: 0.04, priority: 4 }),
+  occult_glow: Object.freeze({ kind: "point", kelvin: 7200, color: 0x93b6ff, intensity: 0.8, range: 10, flicker: 0.12, priority: 4 }),
+  custom: Object.freeze({ kind: "point", color: 0xffc58a, intensity: 0.7, range: 6, flicker: 0.04, priority: 1 })
+});
+const LIGHT_ROLE_ALIASES = Object.freeze({ streetLamp: "street_lamp", porchLight: "porch_light", occultGlow: "occult_glow" });
+export const LOCAL_LIGHT_BUDGET = Object.freeze({ low: 0, medium: 12, high: 32 });
 
 // Tileable 256² noise: R = billowy fbm (cloud mass), G = inverted Worley (puffs), B = stretched fbm (cirrus).
 function makeNoise() {
@@ -249,7 +316,7 @@ function boltGeometry(az) {
 // Shared uniforms for every patched surface: sun-scattered fog, low-lying mist and wet-street sheen.
 const SU = {
   uSunDirW: { value: new THREE.Vector3(0, 1, 0) }, uScatterC: { value: new THREE.Color() }, uScatterK: { value: 0 },
-  uMist: { value: 0 }, uMistBase: { value: 0 }, uSkyC: { value: new THREE.Color() }, uSpecK: { value: 0 }
+  uMist: { value: 0 }, uMistBase: { value: 0 }, uSkyHorizon: { value: new THREE.Color() }, uSkyZenith: { value: new THREE.Color() }, uSpecK: { value: 0 }
 };
 const FOG_FS = surf => `#ifdef USE_FOG
   {
@@ -257,9 +324,22 @@ const FOG_FS = surf => `#ifdef USE_FOG
     float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
     float mist = uMist * exp(-max(vSkyW.y - uMistBase, 0.0) / 9.0) * smoothstep(3.0, 70.0, fd);
     fogFactor = 1.0 - (1.0 - fogFactor) * (1.0 - clamp(mist, 0.0, 0.92));
-    ${surf ? `float fres = pow(1.0 - clamp(-fdir.y, 0.0, 1.0), 4.0);
-    float spec = pow(max(dot(reflect(fdir, vec3(0.0, 1.0, 0.0)), uSunDirW), 0.0), 60.0);
-    gl_FragColor.rgb += uSheen * (uSkyC * (0.08 + 0.5 * fres) + uScatterC * spec * 1.5 * uSpecK);` : ""}
+    ${surf ? `float wetness = clamp(uSurfaceWet, 0.0, 1.0);
+    vec3 N = normalize(cross(dFdx(vSkyW), dFdy(vSkyW)));
+    if (dot(N, -fdir) < 0.0) N = -N;
+    float NoV = clamp(dot(N, -fdir), 0.0, 1.0);
+    float roughness = mix(uDryRoughness, uWetRoughness, wetness);
+    float f0 = mix(uDryReflectivity, uWetReflectivity, wetness);
+    float fres = f0 + (1.0 - f0) * pow(1.0 - NoV, 5.0);
+    vec3 reflected = reflect(fdir, N);
+    vec3 environment = mix(uSkyHorizon, uSkyZenith, smoothstep(-0.15, 0.72, reflected.y));
+    float exponent = mix(4.0, 104.0, 1.0 - roughness);
+    float sunLobe = pow(max(dot(reflected, uSunDirW), 0.0), exponent);
+    float energyScale = (exponent + 2.0) * 0.025;
+    vec3 skyReflection = environment * fres * mix(0.32, 0.68, wetness);
+    vec3 sunReflection = uScatterC * fres * sunLobe * energyScale * uSurfaceSpecular * uSpecK;
+    float leafTransmission = pow(max(dot(-N, uSunDirW), 0.0), 2.0) * uSurfaceSubsurface * uSpecK;
+    gl_FragColor.rgb += skyReflection + sunReflection + uScatterC * leafTransmission;` : ""}
     vec3 fc = fogColor + uScatterC * pow(max(dot(fdir, uSunDirW), 0.0), 6.0) * uScatterK;
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, fogFactor);
   }
@@ -271,7 +351,8 @@ export class Sky {
     this.sunDir = new THREE.Vector3(); this.moonDir = new THREE.Vector3(); this.flashDir = new THREE.Vector3(0, 1, 0);
     this.cur = { cloud: .1, precip: 0, fog: 0, wind: .2, storm: 0, snowFrac: 0, windDir: 0 };
     this.snow = 0; this.wet = 0; this.flash = 0; this.flashQueue = []; this.cloudOff = new THREE.Vector2();
-    this.time = 0; this.surfaces = []; this.patched = []; this.boltLife = 0;
+    this.time = 0; this.surfaces = []; this.patched = []; this.surfaceCells = new Map(); this.surfaceProfiles = new Map(Object.entries(SURFACE_PROFILES)); this.localLights = new Map(); this.activeLocalLights = []; this.boltLife = 0;
+    this.lightingPreset = "natural"; this._lightWorld = new THREE.Vector3();
     this.load();
     this.noise = makeNoise();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({
@@ -315,12 +396,22 @@ export class Sky {
     this.shadow = SHADOW[q] || null;
     const lite = q === "low";                   // Low: plain fog and no tone mapping (cheaper per pixel)
     if (lite !== this.lite) { this.lite = lite; for (const m of this.patched) m.needsUpdate = true; }
+    this.syncLocalLightBudget();
   }
 
   // Every lit material gets sun-scattered fog and low-lying mist; ground, roads, roofs and trees
-  // also get snow cover (mix toward white) and wetness (darker, with a sky/sun sheen).
-  patch(mat, snowK = 0, wetK = 0) {
-    const surf = snowK > 0 || wetK > 0, u = { uSnow: { value: 0 }, uWet: { value: 0 }, uSheen: { value: 0 } };
+  // also get snow cover and explicit, profile-based surface response to accumulated moisture.
+  patch(mat, snowK = 0, wetK = 0, profileName = null) {
+    if (!mat) return mat;
+    const profile = profileName || mat.userData?.salemSurfaceProfile || ((snowK > 0 || wetK > 0) ? "generic" : null);
+    if (profile) mat.userData.salemSurfaceProfile = this.surfaceProfiles.has(profile) ? profile : "generic";
+    const surfaceProfile = profile ? (this.surfaceProfiles.get(profile) || this.surfaceProfiles.get("generic")) : this.surfaceProfiles.get("generic");
+    const surf = snowK > 0 || wetK > 0, u = {
+      uSnow: { value: 0 }, uWet: { value: 0 }, uSurfaceWet: { value: 0 },
+      uDryReflectivity: { value: surfaceProfile.dryReflectivity }, uWetReflectivity: { value: surfaceProfile.wetReflectivity },
+      uDryRoughness: { value: surfaceProfile.dryRoughness }, uWetRoughness: { value: surfaceProfile.wetRoughness },
+      uSurfaceSpecular: { value: surfaceProfile.sunSpecular }, uSurfaceSubsurface: { value: surfaceProfile.subsurface || 0 }
+    };
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, SU, u);
       if (this.lite) {
@@ -333,26 +424,219 @@ export class Sky {
     sw = instanceMatrix * sw;
   #endif
     vSkyW = (modelMatrix * sw).xyz; }`);
-      let fs = "varying vec3 vSkyW;\nuniform vec3 uSunDirW, uScatterC, uSkyC; uniform float uScatterK, uMist, uMistBase, uSpecK, uSnow, uWet, uSheen;\n" + sh.fragmentShader;
+      let fs = "varying vec3 vSkyW;\nuniform vec3 uSunDirW, uScatterC, uSkyHorizon, uSkyZenith; uniform float uScatterK, uMist, uMistBase, uSpecK, uSnow, uWet, uSurfaceWet, uDryReflectivity, uWetReflectivity, uDryRoughness, uWetRoughness, uSurfaceSpecular, uSurfaceSubsurface;\n" + sh.fragmentShader;
       if (surf) fs = fs.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - uWet;\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uSnow);");
       sh.fragmentShader = fs.replace("#include <fog_fragment>", FOG_FS(surf));
     };
-    mat.customProgramCacheKey = () => "salemsky" + (surf ? 1 : 0) + (this.lite ? "L" : "");
+    mat.customProgramCacheKey = () => "salemsky:" + (surf ? 1 : 0) + ":" + (mat.userData?.salemSurfaceProfile || "fog") + (this.lite ? "L" : "");
     mat.needsUpdate = true; this.patched.push(mat);
-    if (surf) this.surfaces.push({ u, snowK, wetK, mat });
+    if (surf) this.surfaces.push({ u, snowK, wetK, mat, profile: mat.userData.salemSurfaceProfile || "generic" });
   }
   // For modules that create materials after start-up (characters, NPCs, streamed props): fog, night,
   // wetness and snow apply exactly as for the city. Call unregister before disposing the material.
-  register(mat, snowK = 0, wetK = 0) { if (mat && !this.patched.includes(mat)) this.patch(mat, snowK, wetK); return mat; }
+  register(mat, snowK = 0, wetK = 0, profileName = null) { if (mat && !this.patched.includes(mat)) this.patch(mat, snowK, wetK, profileName); return mat; }
   unregister(mat) {
     const i = this.patched.indexOf(mat); if (i >= 0) this.patched.splice(i, 1);
     this.surfaces = this.surfaces.filter(s => s.mat !== mat);
   }
+  registerSurfaceProfile(name, values = {}) {
+    if (typeof name !== "string" || !/^[a-z][a-zA-Z0-9_-]{1,31}$/.test(name)) throw new TypeError("Surface profile needs a short, stable id.");
+    const base = this.surfaceProfiles.get(values.base || "generic") || this.surfaceProfiles.get("generic");
+    const limits = { dryReflectivity: [0, 0.25], wetReflectivity: [0, 0.25], dryRoughness: [0.04, 1], wetRoughness: [0.04, 1], wetDarkening: [0, 0.6], sunSpecular: [0, 1], subsurface: [0, 0.6] };
+    const next = {};
+    for (const [key, [lo, hi]] of Object.entries(limits)) {
+      const v = Number(values[key]); next[key] = Number.isFinite(v) ? clamp(v, lo, hi) : base[key];
+    }
+    next.dryReflectivity = Math.min(next.dryReflectivity, next.wetReflectivity);
+    next.wetRoughness = Math.min(next.dryRoughness, next.wetRoughness);
+    this.surfaceProfiles.set(name, Object.freeze(next));
+    for (const s of this.surfaces) if (s.profile === name) {
+      s.u.uDryReflectivity.value = next.dryReflectivity; s.u.uWetReflectivity.value = next.wetReflectivity;
+      s.u.uDryRoughness.value = next.dryRoughness; s.u.uWetRoughness.value = next.wetRoughness;
+      s.u.uSurfaceSpecular.value = next.sunSpecular;
+      s.u.uSurfaceSubsurface.value = next.subsurface || 0;
+      s.wetK = next.wetDarkening;
+    }
+    return next;
+  }
+  surfaceState(profileName, wetness = this.wet, snow = this.snow) {
+    const p = this.surfaceProfiles.get(profileName) || this.surfaceProfiles.get("generic"), wet = clamp01(wetness) * (1 - clamp01(snow));
+    return { profile: this.surfaceProfiles.has(profileName) ? profileName : "generic", wetness: wet,
+      reflectivity: lerp(p.dryReflectivity, p.wetReflectivity, wet), roughness: lerp(p.dryRoughness, p.wetRoughness, wet),
+      darkening: wet * p.wetDarkening, sunSpecular: p.sunSpecular };
+  }
+  registerSurfaceCell(cellId, meshes, group) {
+    if (!cellId || !group || !Array.isArray(meshes)) return [];
+    this.unregisterSurfaceCell(cellId);
+    const entries = meshes.map(mesh => ({ mesh, id: mesh.userData.salemSurfaceId })).filter(entry => entry.id);
+    const clear = () => this.unregisterSurfaceCell(cellId);
+    const record = { group, entries, clear };
+    this.surfaceCells.set(cellId, record);
+    group.userData.salemSurfaceCellId = cellId;
+    group.userData.salemSurfaceIds = entries.map(entry => entry.id);
+    group.addEventListener("removed", clear);
+    return group.userData.salemSurfaceIds;
+  }
+  unregisterSurfaceCell(cellId) {
+    const record = this.surfaceCells.get(cellId);
+    if (!record) return false;
+    record.group.removeEventListener("removed", record.clear);
+    for (const { mesh } of record.entries) delete mesh.userData.salemSurfaceId;
+    if (record.group.userData.salemSurfaceIds) record.group.userData.salemSurfaceIds.length = 0;
+    delete record.group.userData.salemSurfaceCellId;
+    this.surfaceCells.delete(cellId);
+    return true;
+  }
   attach(mats, extra = []) {
-    this.patch(mats.terrain, 0.95, 0.18); this.patch(mats.ground, 0.55, 0.4); this.patch(mats.sidewalks, 0.75, 0.3); this.patch(mats.roofs, 0.9, 0.25); this.patch(mats.trees, 0.45, 0.1);
+    this.patch(mats.terrain, 0.95, SURFACE_PROFILES.terrain.wetDarkening, "terrain");
+    this.patch(mats.ground, 0.55, SURFACE_PROFILES.asphalt.wetDarkening, "asphalt");
+    this.patch(mats.roadEdge, 0.45, SURFACE_PROFILES.roadEdge.wetDarkening, "roadEdge");
+    this.patch(mats.curb, 0.7, SURFACE_PROFILES.curb.wetDarkening, "curb");
+    this.patch(mats.sidewalks, 0.75, SURFACE_PROFILES.sidewalk.wetDarkening, "sidewalk");
+    this.patch(mats.roofs, 0.9, SURFACE_PROFILES.roof.wetDarkening, "roof");
+    this.patch(mats.trees, 0.45, SURFACE_PROFILES.foliage.wetDarkening, "foliage");
     for (const m of [mats.walls, mats.wallsBrick, mats.water, mats.posts, mats.lanterns, ...extra]) this.patch(m);
-    for (const set of [mats.sq, mats.fr]) if (set) for (const [m, snowK, wetK] of set.patches) this.patch(m, snowK, wetK);
+    for (const set of [mats.sq, mats.fr]) if (set) for (const [m, snowK, wetK] of set.patches) {
+      let profile = null;
+      if (m === set.pavers) profile = "paver";
+      else if (m === set.paint) profile = "paint";
+      else if (m === set.cars) profile = "vehicle";
+      const surface = profile && this.surfaceProfiles.get(profile);
+      this.patch(m, snowK, surface ? surface.wetDarkening : wetK, profile);
+    }
+    mats.ground.userData.salemSky = this;
+    if (mats.roadEdge) mats.roadEdge.userData.salemSky = this;
     this.mats = mats;
+  }
+
+  setLightingPreset(name = "natural") {
+    if (!LIGHT_RIG_PRESETS[name]) return false;
+    this.lightingPreset = name;
+    return true;
+  }
+
+  // Register an asset light by stable id. Pass an Object3D as `anchor` for a moving
+  // attachment or a world-space [x,y,z] `position`; SpotLight target follows `direction`.
+  registerLight(input = {}) {
+    if (typeof input.id !== "string" || !input.id.trim()) throw new TypeError("Lighting asset needs a stable string id.");
+    const id = input.id.trim(), requestedRole = LIGHT_ROLE_ALIASES[input.role] || input.role;
+    const roleName = LIGHTING_ROLES[requestedRole] ? requestedRole : "custom", role = LIGHTING_ROLES[roleName];
+    const old = this.localLights.get(id);
+    if (old) this.removeLight(id);
+    const kind = input.kind === "spot" || input.light?.kind === "spot" || role.kind === "spot" ? "spot" : "point";
+    const kelvin = finite(input.kelvin ?? input.light?.kelvin ?? role.kelvin, 3000);
+    const color = input.color ?? input.light?.color ?? kelvinToHex(kelvin);
+    const colorValue = typeof color === "string" ? new THREE.Color(color) : new THREE.Color(Number(color));
+    const range = clamp(finite(input.range ?? input.light?.range, role.range), 0.25, 500);
+    const intensity = clamp(finite(input.intensity ?? input.light?.intensity, role.intensity), 0, 80);
+    const decay = clamp(finite(input.decay ?? input.light?.decay, 2), 0.5, 4);
+    const light = kind === "spot"
+      ? new THREE.SpotLight(colorValue, 0, range, clamp(finite(input.angle, role.angle ?? 0.95), 0.08, 1.45), clamp(finite(input.penumbra, role.penumbra ?? 0.5), 0, 1), decay)
+      : new THREE.PointLight(colorValue, 0, range, decay);
+    light.name = "Salem practical light " + id; light.castShadow = false;
+    if (kind === "spot") light.target.name = light.name + " target";
+    const anchorDesc = input.anchor || input.placement?.anchor || null;
+    const anchorId = typeof anchorDesc === "string" ? anchorDesc : anchorDesc?.objectId || anchorDesc?.id;
+    let anchor = anchorDesc?.isObject3D ? anchorDesc : anchorId ? this.scene.getObjectByName(String(anchorId)) : null;
+    if (anchor && anchorDesc?.socket) anchor = anchor.getObjectByName(String(anchorDesc.socket)) || anchor;
+    const pos = input.position || input.placement?.position || [0, 0, 0];
+    const offset = input.offset || anchorDesc?.offset || [0, 0, 0];
+    const direction = input.direction || [0, -1, 0];
+    const directionVector = new THREE.Vector3(finite(direction[0], 0), finite(direction[1], -1), finite(direction[2], 0));
+    if (directionVector.lengthSq() < 1e-8) directionVector.set(0, -1, 0); else directionVector.normalize();
+    const schedule = input.schedule || {};
+    const weather = input.weatherResponse || {};
+    const flickerIn = input.flicker;
+    const flicker = typeof flickerIn === "number" ? flickerIn : flickerIn?.amount ?? role.flicker;
+    const descriptor = {
+      id, role: roleName, light, anchor, position: new THREE.Vector3(finite(pos[0], 0), finite(pos[1], 0), finite(pos[2], 0)),
+      offset: new THREE.Vector3(finite(offset[0], 0), finite(offset[1], 0), finite(offset[2], 0)), direction: directionVector,
+      baseIntensity: intensity,
+      flicker: clamp01(finite(flicker, 0)), flickerRate: clamp(finite(flickerIn?.rate, 1), 0.1, 12),
+      priority: clamp(finite(input.priority, role.priority), -10, 100),
+      nightOnly: Boolean(schedule.nightOnly), startHour: schedule.startHour == null ? null : clamp(finite(schedule.startHour, 0), 0, 24),
+      endHour: schedule.endHour == null ? null : clamp(finite(schedule.endHour, 24), 0, 24),
+      weather: { rain: clamp(finite(weather.rain, 0), -1, 3), fog: clamp(finite(weather.fog, 0), -1, 3), storm: clamp(finite(weather.storm, 0), -1, 3), snow: clamp(finite(weather.snow, 0), -1, 3) },
+      emissiveMaterials: Array.isArray(input.emissiveMaterials) ? input.emissiveMaterials.filter(m => m && "emissiveIntensity" in m) : [],
+      baseEmissive: clamp(finite(input.emissiveIntensity, 1), 0, 8),
+      shadowRequested: Boolean(input.shadow?.enabled), active: false
+    };
+    this.localLights.set(id, descriptor);
+    this.syncLocalLightBudget();
+    return light;
+  }
+  removeLight(id) {
+    const item = this.localLights.get(id);
+    if (!item) return false;
+    this.scene.remove(item.light);
+    if (item.light.target) this.scene.remove(item.light.target);
+    item.light.dispose?.();
+    this.localLights.delete(id);
+    this.syncLocalLightBudget();
+    return true;
+  }
+  syncLocalLightBudget() {
+    const budget = LOCAL_LIGHT_BUDGET[this.quality] || 0;
+    const ranked = [...this.localLights.values()].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+    this.activeLocalLights = ranked.slice(0, budget);
+    const activeSet = new Set(this.activeLocalLights);
+    for (let i = 0; i < ranked.length; i++) {
+      const item = ranked[i], active = activeSet.has(item);
+      if (active && !item.attached) {
+        if (item.light.target) this.scene.add(item.light.target);
+        this.scene.add(item.light); item.attached = true;
+      } else if (!active && item.attached) {
+        this.scene.remove(item.light);
+        if (item.light.target) this.scene.remove(item.light.target);
+        item.attached = false;
+      }
+      item.active = active;
+      item.light.visible = active;
+      if (item.light.target) item.light.target.visible = active;
+    }
+  }
+
+  updateLocalLights(day, practicalScale = 1) {
+    const budget = LOCAL_LIGHT_BUDGET[this.quality] || 0;
+    if (!budget || !this.localLights.size) return;
+    let activeShadow = 0;
+    const shadowBudget = this.quality === "high" ? 1 : 0;
+    for (const item of this.activeLocalLights) {
+      item.active = true;
+      const { light } = item;
+      if (!item.active) continue;
+      if (item.anchor) item.anchor.getWorldPosition(this._lightWorld).add(item.offset);
+      else this._lightWorld.copy(item.position);
+      light.position.copy(this._lightWorld);
+      if (light.target) light.target.position.copy(this._lightWorld).add(item.direction);
+      let scheduled = !item.nightOnly || day < 0.45;
+      if (item.startHour != null && item.endHour != null) {
+        const h = this.cal.clock, inRange = item.startHour <= item.endHour ? h >= item.startHour && h < item.endHour : h >= item.startHour || h < item.endHour;
+        scheduled = scheduled && inRange;
+      }
+      const wx = 1 + item.weather.rain * this.cur.precip + item.weather.fog * this.cur.fog + item.weather.storm * this.cur.storm + item.weather.snow * this.cur.precip * this.cur.snowFrac;
+      let hash = 2166136261;
+      for (let i = 0; i < item.id.length; i++) hash = Math.imul(hash ^ item.id.charCodeAt(i), 16777619);
+      const seed = (hash >>> 0) / 4294967296;
+      const phase = this.time * item.flickerRate + seed * 300;
+      const noise = item.role === "candle" || item.role === "torch" || item.role === "hearth"
+        ? 0.48 * Math.sin(phase * 2.1) + 0.31 * Math.sin(phase * 4.7 + 1.3) + 0.21 * Math.sin(phase * 7.9 + 2.1)
+        : 0.58 * Math.sin(phase * 1.7) + 0.42 * Math.sin(phase * 3.1 + 1.7);
+      const flicker = Math.max(0.2, 1 + noise * item.flicker);
+      const lightScale = scheduled ? flicker * clamp(wx, 0, 2.5) * practicalScale : 0;
+      light.intensity = item.baseIntensity * lightScale;
+      for (const material of item.emissiveMaterials) material.emissiveIntensity = item.baseEmissive * lightScale;
+      light.visible = scheduled;
+      if (light.target) light.target.visible = scheduled;
+      const wantsShadow = scheduled && item.shadowRequested && light.isSpotLight && activeShadow < shadowBudget;
+      if (light.castShadow !== Boolean(wantsShadow)) { light.castShadow = Boolean(wantsShadow); light.shadow.needsUpdate = true; }
+      if (wantsShadow) {
+        activeShadow++;
+        const mapSize = this.quality === "high" ? 1024 : 512;
+        light.shadow.mapSize.set(mapSize, mapSize); light.shadow.camera.near = 0.15;
+        light.shadow.camera.far = light.distance || 20; light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.0002;
+      }
+    }
   }
 
   cycleMode() { const i = MODES.indexOf(this.saved.mode); this.saved.mode = MODES[(i + 1) % MODES.length]; this.save(); this.applyNow(); return this.saved.mode; }
@@ -439,6 +723,7 @@ export class Sky {
     const illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
     const day = smooth(-0.1, 0.16, sinEl), twi = Math.max(0, 1 - Math.abs(Math.asin(sinEl) * 57.3 - 1) / 10);
     const cloud = cur.cloud, fog = cur.fog, bright = 0.08 + 0.92 * day, precip = cur.precip;
+    const rig = LIGHT_RIG_PRESETS[this.lightingPreset] || LIGHT_RIG_PRESETS.natural;
 
     // lightning: bolts at random while a warm storm is overhead
     if (cur.storm > 0.3 && cur.snowFrac < 0.5 && Math.random() < dt * 0.08 * cur.storm) this.strike();
@@ -478,15 +763,17 @@ export class Sky {
     // shared surface uniforms (colours handed over in output/sRGB space, like three's fog colour)
     SU.uSunDirW.value.copy(this.sunDir);
     SU.uScatterC.value.copy(sunCol).convertLinearToSRGB();
-    SU.uScatterK.value = 0.55 * u.uSunUp.value * (1 - cloud * 0.8) * (0.4 + 0.6 * (twi + haze * 0.5));
+    SU.uScatterK.value = 0.55 * u.uSunUp.value * (1 - cloud * 0.8) * (0.4 + 0.6 * (twi + haze * 0.5)) * rig.scatter;
     SU.uMist.value = clamp01(fog * 0.85 + precip * 0.15); SU.uMistBase.value = ctx.sea ?? 0;
-    SU.uSkyC.value.copy(hor).lerp(zen, 0.3).convertLinearToSRGB();
+    if (!this.lite) {
+      SU.uSkyHorizon.value.copy(hor).convertLinearToSRGB(); SU.uSkyZenith.value.copy(zen).convertLinearToSRGB();
+    }
     SU.uSpecK.value = u.uSunUp.value * (1 - cloud * 0.85);
 
     // lights: the sun by day, the moon by night, softened by cloud; shadows follow the player
     const LK = this.lite ? 0.62 : 1;           // no tone mapping on Low: scale lights to a similar look
-    const sunI = 3.1 * LK * smooth(-0.02, 0.12, sinEl) * (1 - 0.8 * cloud);
-    const moonI = 0.4 * LK * (0.25 + 0.75 * illum) * smooth(0, 0.1, moonEl) * (1 - 0.85 * cloud);
+    const sunI = 3.1 * LK * rig.sun * smooth(-0.02, 0.12, sinEl) * (1 - 0.8 * cloud);
+    const moonI = 0.4 * LK * rig.moon * (0.25 + 0.75 * illum) * smooth(0, 0.1, moonEl) * (1 - 0.85 * cloud);
     const L = ctx.sun, useSun = sunI >= moonI, dir = (useSun ? this.sunDir : this.moonDir).clone();
     if (dir.y < 0.06) { dir.y = 0.06; dir.normalize(); }
     L.color.copy(useSun ? sunCol : COL.moon); L.intensity = useSun ? Math.max(sunI, 0.1 * (1 - day)) : Math.max(moonI, 0.1);
@@ -502,10 +789,10 @@ export class Sky {
     L.target.updateMatrixWorld();
     ctx.hemi.color.copy(COL.hemiNight).lerp(COL.hemiDay, day).lerp(grey.clone().addScalar(0.15), cloud * 0.4);
     ctx.hemi.groundColor.copy(COL.gNight).lerp(COL.gDay, day).lerp(COL.snow.clone().multiplyScalar(0.5 * bright), this.snow * 0.6);
-    ctx.hemi.intensity = (lerp(1.25, 1.0, day) * (1 + 0.65 * cloud * day) + F * 3) * (this.lite ? lerp(1.0, 0.9, day) : 1);
+    ctx.hemi.intensity = (lerp(1.25, 1.0, day) * (1 + 0.65 * cloud * day) + F * 3) * rig.ambient * (this.lite ? lerp(1.0, 0.9, day) : 1);
     if (ctx.renderer) {
       ctx.renderer.toneMapping = this.lite ? THREE.NoToneMapping : THREE.NeutralToneMapping;
-      ctx.renderer.toneMappingExposure = lerp(1.45, 1.0, day) + F * 0.4;
+      ctx.renderer.toneMappingExposure = (lerp(1.45, 1.0, day) + F * 0.4) * rig.exposure;
     }
 
     // fog closes in for sea fog, rain and especially snow
@@ -516,13 +803,14 @@ export class Sky {
     if (ctx.outside) ctx.outside.material.color.copy(COL.seaNight).lerp(COL.seaDay, day).lerp(grey.clone().multiplyScalar(0.55), cloud * 0.5);
 
     // street lamps and windows come on at dusk (and in dark storms); halos swell in fog and rain
-    const lamps = clamp01(1 - smooth(0.2, 0.55, day) + 0.6 * cloud * precip * day);
+    const lamps = clamp01((1 - smooth(0.2, 0.55, day) + 0.6 * cloud * precip * day) * rig.practical);
+    this.updateLocalLights(day, rig.practical);
     if (this.mats) {
       const M = this.mats;
       M.walls.emissiveIntensity = M.wallsBrick.emissiveIntensity = 0.95 * (1 - smooth(0.25, 0.75, day)) + 0.25 * cloud * precip * day;
       M.lanterns.emissiveIntensity = 1.8 * lamps;
       if (M.sq) { for (const m of M.sq.windows) m.emissiveIntensity = M.walls.emissiveIntensity; M.sq.globes.emissiveIntensity = 1.6 * lamps; }
-      M.pools.opacity = 0.5 * lamps * (1 + 0.6 * this.wet) * (1 - 0.5 * this.snow) + 0.0;
+      M.pools.opacity = 0.5 * lamps * (1 + 0.6 * this.wet) * (1 - 0.5 * this.snow);
       M.pools.visible = lamps > 0.01;
       M.halos.opacity = 0.55 * lamps * (0.7 + 0.8 * haze); M.halos.size = 2.4 * (1 + haze * 0.9); M.halos.visible = lamps > 0.01 && !this.lite;
     }
@@ -538,9 +826,10 @@ export class Sky {
       pu.uWind.value.set(wx * wind, wz * wind); pu.uColor.value.copy(col).multiplyScalar(Math.min(1.2, light));
       pu.uScale.value = ctx.viewHeight * 0.5;
     }
+    const wetV = smooth(0, 0.6, this.wet) * (1 - this.snow);
     for (const s of this.surfaces) {
-      const snowV = smooth(0.02, 0.6, this.snow) * s.snowK, wetV = smooth(0, 0.6, this.wet) * (1 - this.snow);
-      s.u.uSnow.value = snowV; s.u.uWet.value = wetV * s.wetK; s.u.uSheen.value = wetV * s.wetK * 1.6;
+      const snowV = smooth(0.02, 0.6, this.snow) * s.snowK, state = this.surfaceState(s.profile, wetV, this.snow);
+      s.u.uSnow.value = snowV; s.u.uWet.value = state.wetness * s.wetK; s.u.uSurfaceWet.value = state.wetness;
     }
   }
 
