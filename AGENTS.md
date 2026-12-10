@@ -9,12 +9,12 @@ Read this file before changing the game. The user wants multiple AI collaborator
 - Live playable preview: https://salem-site-atlas-game.mailyisthebest.chatgpt.site/
 - The preview remains owner-only. Do not change its audience.
 - The Site is still bound to its original `cloudflare_artifact` repository and project ID. That repository is a deployment mirror; GitHub is the shared source for collaboration.
-- Current published Site version: 4. Site mirror commit: `5cd0c434b6bb92729eb257389bb8238eba0f5a9c`.
+- Current published Site version: 5. Site mirror commit: `17cfaa39a6a7efd0acb727fedcee85cebb291c7e`.
 - The current app is static HTML and JavaScript. It plays in a browser on Android and PC; it is not an APK or EXE.
 
 ## Parallel work rules
 
-1. Before work, fetch the newest `main` and read this file, the task board, and the current code.
+1. When onboarding an AI, give it one issue and one unique branch using [docs/AI_ONBOARDING.md](docs/AI_ONBOARDING.md). Before work, fetch the newest `main` and read this file, the task board, and the current code.
 2. Give each AI/contributor a distinct task and branch, for example `ai/building-models`, `ai/city-streaming`, or `ai/mobile-performance`.
 3. Keep work on topic branches. Open a pull request to `main`; do not push directly to `main`.
 4. Work in parallel when tasks touch separate files or modules. The current renderer and GIS logic are concentrated in `dist/game.js`, so two AIs editing that file at once can conflict. Coordinate ownership or make a focused source-module split before parallel edits there.
