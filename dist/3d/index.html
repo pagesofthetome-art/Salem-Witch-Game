@@ -4,16 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Salem 3D Walk</title>
-<meta name="claude:search" content="A walkable low-poly 3D model of Salem, Massachusetts, built from public city GIS building footprints, streets, street trees and parks. Walk the streets in first or third person with keyboard, mouse or a touch joystick, switch day and night, and pick a graphics quality. It looks like an early-2000s 3D city game, with textured clapboard and brick façades, pitched roofs and fog.">
+<meta name="claude:search" content="A walkable low-poly 3D model of Salem, Massachusetts, built from public city GIS building footprints, streets, street trees and parks. Walk the streets in first or third person with keyboard, mouse or a touch joystick, watch a persistent day and night cycle with Salem-climate weather (rain, snow, fog, thunderstorms), and pick a graphics quality. It looks like an early-2000s 3D city game, with real lidar hills and coastline, textured clapboard and brick façades, pitched roofs and fog.">
 <meta name="salem-data" content="../data/salem/">
 <meta name="theme-color" content="#101824">
+<meta name="screen-orientation" content="landscape">
+<link rel="manifest" href="./manifest.webmanifest">
 <style>
 /*
 VOICE: quiet, atmospheric, old New England at dusk; the HUD stays out of the way of the street.
 IDEA: a lantern-lit wayfinding plaque: a brass-edged dark slate card names the street you are on.
 PICTURE: the full-screen WebGL street scene is the picture; nothing covers its centre.
 COLOUR and TYPE: slate #121821 panels, parchment ink #ece4d4, brass accent #c9a25e; Georgia for place names, system sans for controls.
-LAYOUT: plaque top-left, controls top-right wrapping on phones, joystick appears where the left thumb lands, status line bottom.
+LAYOUT: plaque top-left, controls top-right wrapping on phones, status line bottom. Touch (landscape): left half = 8-way stick where the thumb lands,
+right half = drag to orbit the camera, round Sprint button bottom-left. Portrait shows a "turn sideways" screen.
 */
 :root{--slate:rgba(18,24,33,.82);--ink:#ece4d4;--muted:#b3aa99;--brass:#c9a25e;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -21,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#101824;color:var(--in
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 .plaque{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 14px 9px;background:var(--slate);border:1px solid rgba(201,162,94,.55);border-radius:8px;box-shadow:0 8px 24px #0006;max-width:min(320px,52vw);pointer-events:none}
 .plaque b{display:block;font:500 19px/1.15 Georgia,"Times New Roman",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plaque small{display:block;color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap}
+.plaque small{display:block;color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .controls{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(560px,46vw)}
 button{font:inherit;font-size:14px;color:var(--ink);background:var(--slate);border:1px solid #6d675f;border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
@@ -30,6 +33,17 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
 .hint{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:13px;color:var(--muted);background:rgba(18,24,33,.6);padding:5px 10px;border-radius:6px;pointer-events:none}
 #stick{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(236,228,212,.4);background:rgba(18,24,33,.35);display:none;pointer-events:none}
 #stick.on{display:block}#knob{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:rgba(201,162,94,.75)}
+#stick.rest{display:block;opacity:.35}
+#stick i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(236,228,212,.35)}
+#sprintBtn{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;padding:0;display:none;font-weight:600;letter-spacing:.02em;border:2px solid rgba(236,228,212,.45);background:rgba(18,24,33,.6);touch-action:none}
+#sprintBtn.on{background:rgba(201,162,94,.85);color:#121821;border-color:#f0d9a8}
+.touch #sprintBtn{display:block}
+.touch .status{left:50%;transform:translateX(-50%)}
+#rotate{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#101824;padding:24px;z-index:5}
+#rotate.open{display:grid}#rotate h2{font:500 26px/1.15 Georgia,serif;margin:14px 0 8px}#rotate p{color:var(--muted);margin:0 0 18px}
+#rotate .phone{width:46px;height:78px;border:3px solid var(--brass);border-radius:9px;margin:0 auto;animation:tilt 2.2s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#rotate .alt{background:none;border:none;color:var(--muted);text-decoration:underline;margin-top:6px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#101824;transition:opacity .4s;padding:24px}
 #loading.done{opacity:0;pointer-events:none}
 #loading h1{font:500 clamp(28px,6vw,44px)/1.05 Georgia,serif;margin:0 0 10px;text-wrap:balance}
@@ -39,31 +53,42 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
 #help.open{display:grid}
 .card{background:#151b25;border:1px solid rgba(201,162,94,.5);border-radius:10px;max-width:560px;max-height:86vh;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
 .card h2{font:500 24px/1.1 Georgia,serif;margin:0 0 10px}.card p,.card li{color:#d6cebf;font-size:15px}.card ul{padding-left:20px}
-@media(max-width:600px){.plaque b{font-size:17px}.hint{display:none}.controls{max-width:56vw}button{padding:0 10px;font-size:13px}}
-@media(prefers-reduced-motion:reduce){#loading,#bar{transition:none}}
+@media(max-width:600px){.plaque{max-width:40vw;padding:8px 10px}.plaque b{font-size:16px}.hint{display:none}.controls{max-width:56vw;gap:6px}button{padding:0 9px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){#loading,#bar{transition:none}#rotate .phone{animation:none;transform:rotate(-90deg)}}
 </style>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="3D view of Salem streets"></canvas>
-<div class="plaque" aria-live="polite"><b id="place">Salem</b><small id="coords">Loading…</small></div>
+<div class="plaque" aria-live="polite"><b id="place">Salem</b><small id="coords">Loading…</small><small id="sky"></small></div>
 <div class="controls">
   <button id="viewBtn" type="button">Third person</button>
-  <button id="nightBtn" type="button">Night</button>
+  <button id="timeBtn" type="button" aria-label="Skip ahead two hours">+2 h</button>
+  <button id="weatherBtn" type="button">Weather: Auto</button>
   <button id="qualityBtn" type="button">Quality</button>
   <button id="homeBtn" type="button">Downtown</button>
   <button id="helpBtn" type="button" aria-label="Help">?</button>
 </div>
 <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Starting…</span></div>
 <div class="hint">WASD to walk · Shift to jog · drag to look</div>
-<div id="stick"><div id="knob"></div></div>
+<div id="stick"><i></i><div id="knob"></div></div>
+<button id="sprintBtn" type="button" aria-pressed="false" aria-label="Sprint">Sprint</button>
+<div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rotateTitle"><div>
+  <div class="phone" aria-hidden="true"></div>
+  <h2 id="rotateTitle">Turn your phone sideways</h2>
+  <p>Salem plays in landscape: left thumb walks, right thumb looks around.</p>
+  <button id="landscapeBtn" type="button">Play in landscape</button><br>
+  <button id="portraitBtn" class="alt" type="button">Stay in portrait</button>
+</div></div>
 <div id="loading"><div><h1>Salem, on foot</h1><p id="loadMessage">Loading the city GIS snapshot…</p><div class="track"><div id="bar"></div></div></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="card">
   <h2 id="helpTitle">Salem 3D renderer (preview)</h2>
   <p>This is a WebGL renderer for the Salem map. It reads the same bundled GIS cells as the Canvas 2D preview.</p>
   <ul>
-    <li><b>Walk:</b> WASD or arrow keys, Shift to jog (1.35 m/s walking, 2.7 m/s jogging). On a phone, put your left thumb down anywhere on the left side to get a joystick and push it all the way to jog; drag on the right to look.</li>
+    <li><b>Walk:</b> WASD or arrow keys, Shift to jog (1.35 m/s walking, 2.7 m/s jogging). Sprint (gamepad: hold LB or LT, or click the left stick) at 2.7 m/s. <b>On a phone</b> the game runs in landscape. Put your left thumb anywhere on the left half for an 8-way stick. Drag anywhere on the right half to swing the camera all the way around and up or down. Tap <b>Sprint</b> (bottom left) to sprint until you stop, or hold it to sprint only while held. <b>Bluetooth gamepad:</b> left stick walks (8-way), right stick turns the camera, Y switches first/third person.</li>
     <li><b>Quality:</b> Low is the minimum: Direct3D 8.1-era graphics (textured, vertex-lit, fogged, no shadows) with one ring of 256 m cells. Medium and High draw farther and sharper. If the frame rate drops below about 30 fps, the resolution goes down automatically.</li>
-    <li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Areas outside the municipal boundary are drawn as flat, unmapped ground.</li>
+    <li><b>Time and weather:</b> The clock starts at the real time in Salem and runs 24 times faster, one day per real hour. It keeps running while the page is closed. The sun and moon follow their real paths for Salem, with moon phases. Weather changes on its own: fronts arrive every few game hours, with odds from Salem’s monthly climate. Expect sea fog in spring, thunderstorms in summer, and snow and nor’easters in winter. Snow builds up and melts, and streets stay wet after rain. Street lamps light up after dark. <b>+2 h</b> skips ahead. <b>Weather</b> switches instantly between Auto, Clear, Cloudy, Fog, Rain, Snow and Storm.</li>
+    <li><b>Lighting:</b> On Medium and High, the sun and moon cast moving shadows from buildings, trees and lamp posts, and the sky has drifting, sun-lit clouds and lightning. Low keeps a flat sky and no shadows so phones stay smooth.</li>
+    <li><b>Terrain:</b> Ground heights come from USGS 3DEP bare-earth lidar (1 m source, 2021 survey), sampled every 2 m near you and every 4 m farther away and on Low. The coast, rivers and ponds follow the lidar’s flattened water surfaces, which reflect the tide on the survey day. Bridges are not in bare-earth data.</li><li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Buildings sit on the lidar ground, with taller walls on the downhill side.</li>
   </ul>
   <button id="closeHelp" type="button">Back to the street</button>
 </div></div>
