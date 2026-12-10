@@ -1,0 +1,92 @@
+{
+  "schema_version": "salem-frontage-evidence-1.0",
+  "module": "dist/3d/frontages.js",
+  "source_policy": "Street View and other reference images are used only as visual observations. Do not package, texture from, or redistribute reference-image pixels. No business names, logos, or readable sign text are generated.",
+  "coordinate_notes": {
+    "footprints": "Municipal GIS building footprints from dist/data/salem/cells/; runtime coordinates are local metres with x=east and z=-north.",
+    "address_matching": "Address points were matched to footprint polygons by point-in-polygon against the project GIS snapshot. A matching point locates a footprint candidate; it does not prove that every visible façade in a panorama belongs to that footprint."
+  },
+  "records": [
+    {
+      "source_id": 4779,
+      "addresses": ["244 Essex St", "250 Essex St", "256 Essex St"],
+      "footprint": {"area_sq_ft": 46271.72, "bbox_local_m": [-7.17, 223.87, 71.4, 309.65], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "attached Essex storefront block; varied blank sign fascia and brick bays", "visible_floors": 3, "floor_count_status": "visual estimate", "roof": "flat/parapet; estimate", "height_status": "estimated", "main_elevation": "south-facing Essex edge", "hidden_elevations": "estimated brick side and rear"},
+      "observations": ["red/brown brick", "pale vertical masonry trim / pilaster rhythm", "tall upper window groups", "large street-level glazing and neutral unlettered fascia", "street tree canopy, parking and painted roadway markings"],
+      "references": [
+        {"media_id": "1H_ARFLF4EYSPlQOaUlEkO50M68WT7kQr", "address_label": "250 Essex St", "role": "direct street-facing façade", "match": "probable", "confidence": 0.78},
+        {"media_id": "1WGhfIqvdXGNs33qv7mzydhhht-3sLZdr", "address_label": "250 Essex St", "role": "alternate block/storefront context", "match": "probable", "confidence": 0.7},
+        {"media_id": "1_5Be9xCScEFhqM4w6B-gKRh8AgDNHn3X", "address_label": "244 Essex St", "role": "brick façade and pale commercial base", "match": "probable", "confidence": 0.7},
+        {"media_id": "1pHqGTjll62rD2XyugWUZzUcO05IJISMU", "address_label": "244 Essex St", "role": "alternate storefront view", "match": "probable", "confidence": 0.7},
+        {"media_id": "1HvWi6tlR1G9b8Uk5FGatFAFER5DieKAz", "address_label": "256 Essex St", "role": "street block context", "match": "probable", "confidence": 0.68}
+      ],
+      "status": "prototype-ready; footprint includes multiple connected address points, so it is intentionally represented as a modular block rather than individual invented parcels"
+    },
+    {
+      "source_id": 1498,
+      "addresses": ["230 Essex St", "232 Essex St"],
+      "footprint": {"area_sq_ft": 13308.7, "bbox_local_m": [88.58, 223.07, 137.37, 257.53], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "unmodelled candidate: red-brick corner / mixed storefront", "visible_floors": 3, "floor_count_status": "visual estimate from neighboring streetscape", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "estimated"},
+      "observations": ["Town House Square street scene", "mature street canopy", "red brick with pale trim on nearby façades", "public-space and parking edges"],
+      "references": [{"media_id": "1ZgFvhylxmAIkTMPFqO3ClK57Qebjc_Aq", "address_label": "234 Essex St", "role": "block and nearby façade context; not a confirmed close-up of this parcel", "match": "scene-level", "confidence": 0.52}],
+      "status": "pending direct frontage confirmation; stays procedural in the game"
+    },
+    {
+      "source_id": 4576,
+      "addresses": ["260 Essex St", "262 Essex St"],
+      "footprint": {"area_sq_ft": 2050.16, "bbox_local_m": [-28.58, 224.28, -13.52, 237.2], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "two-storey red brick with pale stone quoins, lintels, sills and cornice", "visible_floors": 2, "floor_count_status": "visually observed; count approximate", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "estimated"},
+      "observations": ["red brick", "light corner quoins and window trim", "projecting cornice", "traditional sash proportions and distinct entry"],
+      "references": [{"media_id": "1fR4cM0wjDUjvGlzZQ4jbrdlVJH_XPcKi", "address_label": "261 Essex St", "role": "direct two-storey historic frontage reference for adjacent footprint", "match": "probable", "confidence": 0.74}],
+      "status": "prototype-ready; visual source is the adjacent numbered address, so parcel attribution remains probable"
+    },
+    {
+      "source_id": 3171,
+      "addresses": [],
+      "footprint": {"area_sq_ft": 2378.96, "bbox_local_m": [-45.66, 224.03, -30.45, 239.44], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "unmodelled candidate: blue-grey clapboard upper façade with plain storefront base", "visible_floors": 3, "floor_count_status": "scene-level visual estimate", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "estimated"},
+      "observations": ["blue-grey painted horizontal siding", "pale trim", "commercial glazing at ground level", "narrow gap/service passage at adjoining building"],
+      "references": [{"media_id": "1eCYWMAzDf0IQ0E8DldEwBYnqcQLOUhUX", "address_label": "270 Essex St panorama", "role": "adjacent building in street scene; exact parcel identity is uncertain", "match": "scene-level", "confidence": 0.48}],
+      "status": "pending direct address/side verification; stays procedural in the game"
+    },
+    {
+      "source_id": 2189,
+      "addresses": ["270 Essex St"],
+      "footprint": {"area_sq_ft": 2483.61, "bbox_local_m": [-64.61, 224.03, -50.14, 240.76], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "red-brick commercial frontage with neutral storefront glazing", "visible_floors": 3, "floor_count_status": "visual estimate", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "estimated"},
+      "observations": ["red brick shopfront appears at left of panorama", "commercial glazing", "service gap / alley context"],
+      "references": [{"media_id": "1eCYWMAzDf0IQ0E8DldEwBYnqcQLOUhUX", "address_label": "270 Essex St", "role": "street scene with red-brick shopfront and adjoining clapboard building", "match": "probable", "confidence": 0.62}],
+      "status": "prototype-ready at typology level; exact façade segmentation remains to verify"
+    },
+    {
+      "source_id": 7800,
+      "addresses": ["284 Essex St", "292 Essex St"],
+      "footprint": {"area_sq_ft": 35187.66, "bbox_local_m": [-155.47, 222.18, -80.8, 297.67], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "unmodelled candidate: red-brick corner block with arched upper windows", "visible_floors": 3, "floor_count_status": "visual estimate", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "estimated"},
+      "observations": ["red brick", "arched upper window groups", "dark green banding at shop/front floors", "cornice and tree canopy", "Crombie Street corner context"],
+      "references": [{"media_id": "12Lt6OVPvcpiYZfB6RTj_A5m2-hn-gKzE", "address_label": "276 Essex St at Crombie St", "role": "visible corner-block reference; address-to-footprint association is a nearby-block match", "match": "scene-level", "confidence": 0.57}],
+      "status": "pending frontage-to-footprint match; stays procedural in the game"
+    },
+    {
+      "source_id": 7641,
+      "addresses": ["6 High St"],
+      "footprint": {"area_sq_ft": 982.62, "bbox_local_m": [-10.72, -69.71, -2.54, -56.52], "source": "city GIS roofprint; measured plan geometry"},
+      "model": {"style": "blank masonry service wall with restrained ivy patch", "visible_floors": 2, "floor_count_status": "estimated", "roof": "flat/parapet; estimate", "height_status": "estimated", "hidden_elevations": "all elevations beyond service edge estimated"},
+      "observations": ["blank masonry/brick service wall", "partial ivy", "small planted edge", "worn asphalt and painted parking stripe", "truck and service container in the reference scene"],
+      "references": [
+        {"media_id": "1JbwdSQ03IaulRMq1gRTeLp2_57E7cp67", "address_label": "6 High St", "role": "service/parking edge", "match": "probable", "confidence": 0.82},
+        {"media_id": "18likL_TFm4cnd5DMB4ntUhHev5nyiOla", "address_label": "6 High St", "role": "alternate rear/service angle", "match": "probable", "confidence": 0.78}
+      ],
+      "status": "service-edge only; do not treat this as a surveyed main frontage"
+    }
+  ],
+  "runtime": {
+    "implemented_source_ids": [4779, 4576, 2189, 7641],
+    "pending_source_ids": [1498, 3171, 7800],
+    "material_strategy": "four shared 512x512 canvas-generated repeating maps plus one untextured trim material; per-cell geometry merges by material",
+    "estimated_mesh_groups": "Essex cell: up to four frontage groups (brick, quoins, storefront, trim); High Street service cell: two (service wall, trim); roof faces use the city shared roof geometry",
+    "texture_memory_estimate": "Four RGBA 512x512 maps use about 4 MiB base storage and about 5.3 MiB with a full mip chain; actual GPU allocation depends on the browser",
+    "quality_tiers": "Lambert canvas base-colour maps only; no normal/roughness maps or additional PBR path. Same frontage materials are used on Low, Medium and High.",
+    "copyright": "No Google Street View or aerial image files are included in the repository. Media IDs are pointers for authorized review only."
+  }
+}
