@@ -25,6 +25,9 @@ Read this file before changing the game. The user wants multiple AI collaborator
 
 ## Active scope
 
+For the 3D route, the current lanes, single owners and phone/licence rules are in [docs/AI_DIRECTION_2026-12-10.md](docs/AI_DIRECTION_2026-12-10.md).
+
+
 Focus on Salem's mapped buildings, model variety, accurate walkable streets, collision, and mobile rendering. Keep survival and RPG mechanics out of this milestone unless the user changes scope.
 
 ## Current data and renderer limits
