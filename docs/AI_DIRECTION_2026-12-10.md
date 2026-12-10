@@ -88,7 +88,7 @@ From the master handoff: V04's `characters.js` plus the material-preservation pa
   - Give each NPC a stable seed from its cell and segment, not its array index.
 - Keep the 8-way stick, sprint button and gamepad paths working. V04's `updatePlayer` replaced the movement block, so retest sprint tap/hold and the 1.2 s idle auto-off.
 - The `.glb` drop-in importer is a developer tool. Put it behind a `?dev` flag and keep it off the phone HUD.
-- The single-file build must embed the GLB, which means extending `build_single_file.py`.
+- Put the GLB under `dist/3d/assets/characters/` and load it with `assetURL()` from `assets.js`. The single-file build embeds that folder automatically.
 
 ### Lane 2: road surfaces and wet asphalt (`ai/road-surfaces`)
 

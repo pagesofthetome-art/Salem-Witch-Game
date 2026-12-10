@@ -194,6 +194,7 @@ So that several contributors can work without editing the same file:
 - `frontages.js`: `FRONTAGES[footprintSourceId] = (b, H, M, bag, roofs) => collider | null`. `meshes.js` asks it about every footprint that `square.js` does not own. Its materials come from `makeFrontageMaterials()`; list `[material, snowK, wetK]` in `patches` to get weather.
 - `trees.js`: `buildTreeKit(group, trees, H, mats, opts)`. Return `true` when the kit placed a cell's trees, or `false` to keep the built-in instanced trees. `opts.quality` is passed in.
 - `sky.js`: `sky.register(mat, snowK, wetK)` and `sky.unregister(mat)` for materials created after start-up (characters, NPCs, props).
+- `assets.js`: `assetURL(path)` for GLB and texture files under `dist/3d/assets/`. The single-file build embeds that folder automatically.
 - `square.js` exports `kit`, its building helpers (`facade`, `parapetRoof`, `obox`, `rectCollider` and more), for reuse.
 
 Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`.

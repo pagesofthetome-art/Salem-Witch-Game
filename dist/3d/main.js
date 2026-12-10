@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { SalemData, CELL_SIZE, cellIndex, cellKey, sampleTerrain } from "./data.js";
 import { makeMaterials, buildCell, buildTerrainMeshes, disposeGroup } from "./meshes.js";
 import { Sky } from "./sky.js";
+import { assetURL } from "./assets.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
@@ -67,6 +68,7 @@ const state = {
   prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
 };
 window.salem3d = state; // debugging hook for collaborators
+state.assetURL = assetURL;  // GLB/PNG/JPG under dist/3d/assets/, in both the web and single-file builds
 state.renderer = renderer; state.scene = scene;
 try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.quality = q; } catch (e) { }
 

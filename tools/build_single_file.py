@@ -82,6 +82,16 @@ def main():
     raw = len(head).to_bytes(4, "little") + head + bytes(blob)
     packed = base64.b64encode(gzip.compress(raw, compresslevel=9, mtime=0)).decode()
 
+    # Binary assets under dist/3d/assets/ (served to the code through assets.js -> assetURL()).
+    mime = {".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream", ".png": "image/png",
+            ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ktx2": "image/ktx2", ".json": "application/json"}
+    assets, adir = {}, DIST / "3d" / "assets"
+    if adir.exists():
+        for f in sorted(adir.rglob("*")):
+            if f.is_file() and f.suffix.lower() in mime:
+                assets[f.relative_to(adir).as_posix()] = [mime[f.suffix.lower()], base64.b64encode(f.read_bytes()).decode()]
+    asset_json = json.dumps(assets, separators=(",", ":")).replace("</", "<\\/")
+
     html = (DIST / "3d" / "index.html").read_text()
     html = html.replace('<meta name="salem-data" content="../data/salem/">', '<meta name="salem-data" content="./data/salem/">')
     html = html.replace('<link rel="manifest" href="./manifest.webmanifest">\n', '')   # no sibling files in a single download
@@ -90,12 +100,14 @@ def main():
     scripts = (
         '<script type="application/octet-stream" id="salem-data-pack">\n' + packed + '\n</script>\n'
         '<script>' + SHIM + '</script>\n'
+        '<script type="application/json" id="salem-assets">' + asset_json + '</script>\n'
+        '<script>window.__salemAssets = JSON.parse(document.getElementById("salem-assets").textContent);</script>\n'
         '<script>\n' + bundle.replace("</script", "<\\/script") + '\n</script>\n'
     )
     html = html[:tail_start] + scripts + html[tail_end:]
     out.write_text(html)
     print(json.dumps({"out": str(out), "bytes": out.stat().st_size, "data_files": len(files),
-                      "data_raw_bytes": len(raw), "data_packed_bytes": len(packed), "code_bytes": len(bundle)}))
+                      "data_raw_bytes": len(raw), "data_packed_bytes": len(packed), "assets": len(assets), "asset_bytes": sum(len(v[1]) for v in assets.values()), "code_bytes": len(bundle)}))
 
 
 if __name__ == "__main__":
