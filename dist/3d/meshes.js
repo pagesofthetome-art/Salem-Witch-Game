@@ -576,17 +576,17 @@ function addLamps(cell, lines, H, posts, lanterns, pools, hp) {
       while (run + L >= next) {
         const f = (next - run) / L, s = (side > 0 ? rd.sideR : rd.sideL) ? side : -side, sw = s > 0 ? rd.sideR : rd.sideL;
         const d = rd.width / 2 + sw * 0.65, x = a[0] + (b[0] - a[0]) * f - tz * d * s, z = a[1] + (b[1] - a[1]) * f + tx * d * s;
-        if (!inSquare(x, z)) spots.push([x, z]); next += 32; side = -side;
+        if (!inSquare(x, z)) spots.push([x, z, tx, tz]); next += 32; side = -side;
       }
       run += L;
     }
   });
-  for (const [x, z] of spots) {
+  for (const [x, z, tx, tz] of spots) {
     const y = H(x, z);
     box(posts, x, z, y, y + 3.3, 0.06, white); box(posts, x, z, y + 3.3, y + 3.38, 0.2, white);
     box(lanterns, x, z, y + 3.38, y + 3.86, 0.15, white); box(posts, x, z, y + 3.86, y + 3.94, 0.21, white);
     hp.push(x, y + 3.62, z);
-          lightPool(pools, x, z, 7, H, 0.45, [tx, tz]);         // stretched down the street; wet pavement reads as a soft lamp streak
+    lightPool(pools, x, z, 7, H, 0.45, [tx, tz]);         // stretched down the street; wet pavement reads as a soft lamp streak
   }
   if (!hp.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(hp, 3)); g.computeBoundingSphere();
