@@ -37,11 +37,14 @@ Until PR #10 lands, branch 3D work from `claude/eager-bardeen-dom8s4`, not from 
    | Player movement, camera, input | `dist/3d/main.js` | `surfaceLift()`, `move()`, `pushOut()`, `insideBuilding()`. |
    | Characters and NPCs | new `dist/3d/characters.js` (lane 1) | The interface the V04 build already passes in. |
 
-3. **Phone first.** The city uses Lambert and Phong materials on purpose: that is the Direct3D 8.1-class floor that runs on Android.
+3. **Phones, with a real reference device.** The owner plays on a **Samsung Galaxy S25** and reports that the current build runs mostly fine on it. The owner has also asked for a quality product rather than a capped frame rate.
+   - **High** quality is tuned for the S25 class of phone and for desktop. Spend headroom there on lighting, materials and density.
+   - **Low and Medium** protect older and mid-range Android phones. The city's Lambert and Phong materials are the Direct3D 8.1-class floor they rely on.
    - New PBR (`MeshStandardMaterial`) is allowed only at Medium and High quality, with a Lambert fallback on Low.
    - The Low quality path must never get heavier.
    - Report triangles, draw calls and fps (PR #14's HUD) at the default spawn before and after your change, in Low and High.
-   - Run a Pixel 7 touch emulation as well as desktop.
+   - Run a touch emulation (Pixel 7 profile) as well as desktop. The owner does the real-device check on the S25, so say in the PR exactly what to look at.
+   - Ask the owner what "mostly fine" still misses on the S25 (stutter spots, heat, controls) before you claim a phone win.
    - Rebuild the single-file copy (`tools/build_single_file.py`) and confirm it still loads.
 4. **The repository is public. Do not commit any asset whose licence you have not confirmed.** This applies to the 44 tree/bush FBX files, the Imersa, BarriersRetro and Retro Tree packs, and any "drop-in" scan.
    - Original procedural code and textures are fine.
@@ -87,7 +90,7 @@ From renderer V5: `CURRENT_BUILD_RENDERER_ANALYSIS.md` and `INTEGRATION_CHECKLIS
   - Sidewalks and pavers get their own, weaker profiles.
 - Drive it from the accumulated wetness and snow that `sky.js` already tracks, never from raw rain rate.
 - Merge `salem-lighting-director.mjs` ideas into `sky.js` (light rig values, presets). Do not run a parallel sun, time or exposure.
-- **Deferred:** selective SSR, the effect composer, the cinematic pipeline, a second AA pass and WebGPU. Revisit SSR only after lane 2 lands and High quality has frame-time headroom on a phone. WebGPU stays a separate experimental branch.
+- **Deferred:** selective SSR, the effect composer, the cinematic pipeline, a second AA pass and WebGPU. Revisit SSR, at High only, after lane 2 lands and once it measures well on the owner's Galaxy S25. WebGPU stays a separate experimental branch.
 
 ### Lane 3: Salem frontages and buildings (`ai/building-frontages`)
 
@@ -117,7 +120,7 @@ From the master handoff: the vegetation and horror-tree generators.
 
 ### Parked until the owner widens scope or lane 1 lands
 
-- **NPC life layers v2** (human-base rig, 39 morphs, skin PBR, face behaviour). It is a different rig from the shipped mannequin and has no eyes, teeth or clothing. The 4K maps are not phone-viable; 2K crowds need a 1K tier. Finish the asset first, then integrate behind lane 1's material path.
+- **NPC life layers v2** (human-base rig, 39 morphs, skin PBR, face behaviour). It is a different rig from the shipped mannequin and has no eyes, teeth or clothing. The 4K maps may suit the player close-up at High on the S25. Crowds need 2K at High and a 1K tier below that. Finish the asset first, then integrate behind lane 1's material path.
 - **Player customizer, named NPCs, schedules, awareness and uncanny states** (`SALEM_NPC_PLAYER_DESIGN_MODULE_v1.md`). Keep these as an engine-neutral contract under issue #4.
 - **City previews and the street-capture helper.** These are documentation tools; keep them out of `dist/`.
 
@@ -130,7 +133,7 @@ Give each model only its own brief, the branch name and this file.
 > - Split asphalt, curb/skirt and sidewalk into separate meshes in `meshes.js`.
 > - Replace `sky.js`'s world-up `uSheen` with your V5 asphalt profile, driven by the wetness and snow `sky.js` already accumulates.
 > - Do not add a composer, SSR, a second sun, a second clock or WebGPU in this lane.
-> - Report triangles, draw calls and fps in Low and High, desktop and Pixel 7 emulation, before and after.
+> - Report triangles, draw calls and fps in Low and High, desktop and Pixel 7 emulation, before and after, plus a short checklist for the owner to try on a Galaxy S25.
 > - Open one PR.
 
 **Character / NPC model.**
@@ -165,4 +168,4 @@ Give each model only its own brief, the branch name and this file.
 - I diffed V04's web files against the PR #10 branch: only `main.js` and `index.html` changed, and `characters.js` was added.
 - I confirmed that `main`'s `dist/3d/` and `tools/stage_artifact.py` match branch commit `baec7ee`.
 - I read these handoff documents: the master README, change log and licence notes; the renderer V5 analysis, roadmap and integration checklist; material preservation; the NPC/player design module; and the urban module's handoff and data sources.
-- No module from the three packages has been run inside the game yet. The phone figures above are rules, not measurements.
+- No module from the three packages has been run inside the game yet. The phone figures above are rules, not measurements. The only real-device report so far is the owner's: the current build runs mostly fine on a Galaxy S25.
