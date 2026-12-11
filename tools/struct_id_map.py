@@ -34,10 +34,11 @@ def inside(x, y, ring):
 def main(src, out):
     ours, grid = [], {}
     for f in glob.glob(os.path.join(ROOT, "dist/data/salem/cells/*.json")):
-        for ft in json.load(open(f))["features"]:
+        cell = json.load(open(f))
+        for ft in cell["features"]:
             if ft.get("kind") != "building": continue
             ring = ft["geometry"]["coordinates"][0]
-            c = centroid(ring); i = len(ours); ours.append((ft["source_id"], ring, c))
+            c = centroid(ring); i = len(ours); ours.append((ft["source_id"], ring, c, cell["cell_id"]))
             xs = [p[0] for p in ring]; ys = [p[1] for p in ring]
             for gx in range(int(min(xs) // 20), int(max(xs) // 20) + 1):
                 for gy in range(int(min(ys) // 20), int(max(ys) // 20) + 1):
@@ -50,19 +51,19 @@ def main(src, out):
         pts = [tr.transform(lon, lat) for lon, lat in ring]
         x, y = centroid([(e - E0, n - N0) for e, n in pts])
         cand = grid.get((int(x // 20), int(y // 20)), [])
-        hit = next((ours[i][0] for i in cand if inside(x, y, ours[i][1])), None)
+        hit = next((i for i in cand if inside(x, y, ours[i][1])), None)
         if hit is not None:
-            res[sid] = {"source_id": hit, "match": "contains"}; n_in += 1; continue
+            res[sid] = {"source_id": ours[hit][0], "cell_id": ours[hit][3], "match": "contains"}; n_in += 1; continue
         best = None
         for gx in (-1, 0, 1):
             for gy in (-1, 0, 1):
                 for i in grid.get((int(x // 20) + gx, int(y // 20) + gy), []):
                     d = math.dist((x, y), ours[i][2])
-                    if d < 6 and (best is None or d < best[0]): best = (d, ours[i][0])
-        if best: res[sid] = {"source_id": best[1], "match": f"nearest {best[0]:.1f} m"}; n_near += 1
+                    if d < 6 and (best is None or d < best[0]): best = (d, i)
+        if best: res[sid] = {"source_id": ours[best[1]][0], "cell_id": ours[best[1]][3], "match": f"nearest {best[0]:.1f} m"}; n_near += 1
         else: res[sid] = {"source_id": None, "match": "none (outside city boundary clip or no footprint)"}; n_miss += 1
     json.dump({"schema": "salem-struct-id-map-1",
-               "note": "MassGIS STRUCT_ID -> City of Salem Building_Footprints source_id (game key). Matched by polygon centroid in EPSG:26986.",
+               "note": "MassGIS STRUCT_ID -> City of Salem Building_Footprints source_id (game key) and the dist/data/salem/cells file that holds it. Matched by polygon centroid in EPSG:26986.",
                "counts": {"contains": n_in, "nearest": n_near, "unmatched": n_miss},
                "map": res}, open(out, "w"), separators=(",", ":"))
     print(n_in, n_near, n_miss)

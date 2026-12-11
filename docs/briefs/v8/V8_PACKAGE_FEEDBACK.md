@@ -153,7 +153,7 @@ Regenerate it with `python3 -I tools/struct_id_map.py <geojson> <out.json>`.
 
 ## 5. What to work on, in order
 
-1. **Data PR first** (no geometry). Add one file, `dist/data/salem/building_attributes.json`, keyed by `source_id`, holding:
+1. **Data PR first** (no geometry). The exact format, per-cell files under `dist/data/salem/attributes/`, is in `STEP1_STEP2_ANSWERS.md`, together with the validator `tools/check_attributes.py`. Keyed by `source_id`, it holds:
    - address, year, stories, height plus its source, use, style, roof type, `front_facing_deg`, party walls, measured roof colour, parcel ID;
    - and a `measured`/`estimated` flag per field.
 
