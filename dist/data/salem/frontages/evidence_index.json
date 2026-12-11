@@ -88,5 +88,185 @@
     "texture_memory_estimate": "Four RGBA 512x512 maps use about 4 MiB base storage and about 5.3 MiB with a full mip chain; actual GPU allocation depends on the browser",
     "quality_tiers": "Lambert canvas base-colour maps only; no normal/roughness maps or additional PBR path. Same frontage materials are used on Low, Medium and High.",
     "copyright": "No Google Street View or aerial image files are included in the repository. Media IDs are pointers for authorized review only."
+  },
+  "round2_review": {
+    "lane": "AI3 buildings and facades",
+    "branch": "ai/r2-buildings-facades",
+    "decision": "Generic citywide façades are procedural archetype estimates keyed to GIS footprint shape and estimated floors. Address-specific new frontage models were not added where the capture-to-footprint match was uncertain.",
+    "capture_policy": "Reference captures inform material family, proportion and streetscape context only. No pixels were sampled, embedded, traced or shipped.",
+    "street_style_references": [
+      {
+        "drive_id": "1-1WFZugOXiet2M-HatwTH5oJGEWeqEKi",
+        "address": "98 Front St",
+        "label_confidence": "high",
+        "label_confidence_score": 0.95,
+        "use": "Red-brown brick, stone-coloured ground-floor base, tall storefront glazing and mature street-tree scale; style reference only, not assigned to a GIS footprint."
+      },
+      {
+        "drive_id": "1S4stZs36HNXV_gWQPgXLWbiFFZOU3jpZ",
+        "address": "144 Washington St",
+        "label_confidence": "high",
+        "label_confidence_score": 0.95,
+        "use": "Muted brick and mixed storefront proportions; style reference only, not assigned to a GIS footprint."
+      },
+      {
+        "drive_id": "1zrHA794qfB5qbUA5RMKeZAjsyzOveOQG",
+        "address": "283 Essex St",
+        "label_confidence": "high",
+        "label_confidence_score": 0.95,
+        "use": "Street-tree canopy, paved public-space and adjacent mixed-use massing; contextual only, not an exact match for nearby candidate footprints."
+      }
+    ],
+    "evidence_table": [
+      {
+        "source_id": 4779,
+        "address": "244, 250 and 256 Essex St",
+        "family": "Attached brick commercial block / segmented storefront",
+        "drive_ids": [
+          "1H_ARFLF4EYSPlQOaUlEkO50M68WT7kQr",
+          "1WGhfIqvdXGNs33qv7mzydhhht-3sLZdr",
+          "1_5Be9xCScEFhqM4w6B-gKRh8AgDNHn3X",
+          "1pHqGTjll62rD2XyugWUZzUcO05IJISMU",
+          "1HvWi6tlR1G9b8Uk5FGatFAFER5DieKAz"
+        ],
+        "confidence": 0.78,
+        "match_status": "probable grouped frontage; multiple address points share one GIS footprint",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height": "estimated",
+          "storeys": "visual estimate",
+          "street-facing materials": "estimated from linked captures",
+          "hidden elevations and roof detail": "procedural"
+        }
+      },
+      {
+        "source_id": 4576,
+        "address": "260/262 Essex St; visual reference at 261 Essex St",
+        "family": "Quoined two-storey brick frontage",
+        "drive_ids": [
+          "1fR4cM0wjDUjvGlzZQ4jbrdlVJH_XPcKi"
+        ],
+        "confidence": 0.74,
+        "match_status": "probable adjacent-address visual match",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height": "estimated",
+          "storeys": "visual estimate",
+          "materials and visible trim": "estimated from capture",
+          "hidden elevations and roof detail": "procedural"
+        }
+      },
+      {
+        "source_id": 2189,
+        "address": "270 Essex St",
+        "family": "Brick commercial frontage with neutral storefront",
+        "drive_ids": [
+          "1eCYWMAzDf0IQ0E8DldEwBYnqcQLOUhUX"
+        ],
+        "confidence": 0.62,
+        "match_status": "probable scene-level match; exact façade segmentation remains uncertain",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height and storeys": "estimated",
+          "brick and storefront": "estimated from capture",
+          "hidden elevations and roof detail": "procedural"
+        }
+      },
+      {
+        "source_id": 7641,
+        "address": "6 High St",
+        "family": "Masonry service edge, no main-front claim",
+        "drive_ids": [
+          "1JbwdSQ03IaulRMq1gRTeLp2_57E7cp67",
+          "18likL_TFm4cnd5DMB4ntUhHev5nyiOla"
+        ],
+        "confidence": 0.82,
+        "match_status": "probable service-edge match only",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height and storeys": "estimated",
+          "visible service-wall treatment": "estimated from capture",
+          "main frontage and hidden elevations": "procedural"
+        }
+      },
+      {
+        "source_id": 1498,
+        "address": "230/232 Essex St",
+        "family": "Pending corner storefront candidate; procedural fallback retained",
+        "drive_ids": [
+          "1ZgFvhylxmAIkTMPFqO3ClK57Qebjc_Aq"
+        ],
+        "confidence": 0.52,
+        "match_status": "scene-level view at nearby 234 Essex St; no parcel-level façade match",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height, storeys and materials": "estimated or procedural",
+          "frontage": "not modeled as a specific frontage"
+        }
+      },
+      {
+        "source_id": 3171,
+        "address": "No matched address in current GIS index",
+        "family": "Pending clapboard/storefront candidate; procedural fallback retained",
+        "drive_ids": [
+          "1eCYWMAzDf0IQ0E8DldEwBYnqcQLOUhUX"
+        ],
+        "confidence": 0.48,
+        "match_status": "adjacent-building scene reference; exact parcel identity uncertain",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height, storeys and materials": "estimated or procedural",
+          "frontage": "not modeled as a specific frontage"
+        }
+      },
+      {
+        "source_id": 7800,
+        "address": "284 and 292 Essex St",
+        "family": "Pending brick corner-block candidate; procedural fallback retained",
+        "drive_ids": [
+          "12Lt6OVPvcpiYZfB6RTj_A5m2-hn-gKzE",
+          "1zrHA794qfB5qbUA5RMKeZAjsyzOveOQG"
+        ],
+        "confidence": 0.57,
+        "match_status": "276/283 Essex context is nearby, not a verified whole-façade match for this footprint",
+        "measurement_status": {
+          "footprint": "measured from municipal GIS roofprint",
+          "height, storeys and materials": "estimated or procedural",
+          "frontage": "not modeled as a specific frontage"
+        }
+      }
+    ],
+    "new_specific_frontages_added": [],
+    "pending_frontage_rationale": "The three candidates remain procedural because the captures do not establish a high-confidence one-to-one façade-to-footprint match. High manifest label confidence confirms the screenshot address, not the parcel identity of every building visible in a panorama.",
+    "generic_kit": {
+      "coverage": "All eligible non-square, non-frontage building footprints when quality is Medium or High; Low returns null and retains the existing fast shell fallback.",
+      "families": [
+        "brick commercial row",
+        "civic masonry",
+        "Federal-style brick house",
+        "painted clapboard house",
+        "triple-decker with optional stacked projecting bays"
+      ],
+      "selector_inputs": [
+        "GIS footprint plan area",
+        "minimum-area oriented footprint rectangle and fill ratio",
+        "upstream estimated floor count",
+        "deterministic feature-id seed"
+      ],
+      "street_name_and_address_join": "Not present on the frozen generic-building hook. The selector therefore cannot assert downtown/residential street identity or a parcel address; these families are explicitly procedural inference.",
+      "measurements": {
+        "footprints": "measured GIS geometry",
+        "height": "upstream estimated unless a measured source field exists",
+        "storeys": "upstream estimated unless a measured source field exists",
+        "materials_windows_roofs_clutter": "procedural estimates"
+      },
+      "brick_scale": "Shared 512 × 512 atlas covers 12.8 m × 6 m. At 40 px/m horizontally, 8 px per brick is 0.20 m; at 85.3 px/m vertically, a 6 px course is 0.070 m, so 3 courses are 0.21 m. Generic buildings and windowed special frontages use this same brick atlas.",
+      "brick_palette": "Per-footprint tint selects among muted #8a4f3f, #925646 and #9b5e4a with an additional ±2% tint; individual brick units vary subtly. Mortar is #b8b0a2.",
+      "night_windows": "Shared sky-owned walls/wallsBrick materials drive emissive intensity. Two of four upper bays (50%) are lit in warm #ffcf8a; two of four ground-floor panes are lit in brighter warm #fff0bd. This ratio is seeded in the atlas and bay phase varies by footprint. The frozen sky API has no separate shop-specific 22:00 cutoff, so the shared sky clock controls all emissive intensity.",
+      "roof_clutter": "Flat commercial/civic roofs can receive 1–2 batched HVAC boxes plus sparse vents on High only; compact rectangular 1–2 storey homes can receive estimated gable roofs and chimneys on High. No standalone roof meshes or new draw calls.",
+      "render_budget": "Three original shared 512 × 512 façade/brick/glow maps replace the existing shared maps; the now-unused private brick, quoins and storefront canvases were removed, while the service-wall map remains. No per-building materials or draw calls; geometry writes only to existing cell wall, brick and roof batches. Low returns null and adds no kit geometry.",
+      "atlas_vertical_layout": "CanvasTexture Y-flip is accounted for: the ground row occupies the lower canvas half and maps to world V=0–0.5; brick gets a blank sign band and large storefront glazing, while clapboard gets sash windows and a door in the same pane locations so the shared emissive map aligns. The upper-window row occupies the upper half. Generic and special-frontage upper stories map each storey to V=0.5–1, avoiding storefront glazing on upper floors."
+    },
+    "review_status": "Code and evidence prepared on the existing AI3 branch; visual S25/browser review and live renderer metrics remain pending because the preview server was not reachable from the review browser."
   }
 }
