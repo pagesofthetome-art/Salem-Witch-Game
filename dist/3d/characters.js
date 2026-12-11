@@ -149,14 +149,42 @@ export function createCharacterSystem(ctx) {
     }
     return false;
   }
+  function onVisibleSidewalkSlab(cell, x, z) {
+    // RoadIndex's sidewalk band can extend farther than the slab around junctions.
+    // Require a 0.30 m inset from both the curb and the outside edge of the slab.
+    for (const road of cell.roads || []) {
+      const pts = road.pts || [];
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+        const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1);
+        const px = a[0] + dx * t, pz = a[1] + dz * t, vx = x - px, vz = z - pz;
+        const d = Math.hypot(vx, vz), sideWidth = (-dz * vx + dx * vz) > 0 ? road.sideR : road.sideL;
+        const curb = road.width * 0.5;
+        if (sideWidth > 0.6 && d >= curb + 0.30 && d <= curb + sideWidth - 0.30) return true;
+      }
+    }
+    return false;
+  }
+  function clearOfPedestrianObstacles(x, z) {
+    // Player/NPC body radius (~0.36 m) plus the requested 0.60 m buffer.
+    const clearance = 0.96, gx = cellIndex(x), gy = cellIndex(z);
+    for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+      const cell = state.cells.get(cellKey(gx + ox, gy + oz));
+      if (!cell?.trees) continue;
+      for (const [tx, tz] of cell.trees) if (Math.hypot(x - tx, z - tz) < clearance) return false;
+    }
+    return true;
+  }
   function walkSurfaceAt(x, z, checkBuilding = false) {
     const cell = loadedCellAt(x, z);
     if (!cell?.index || !state.data.boundary.contains(x, z) || waterAt(x, z)) return false;
     const h = heightAt(x, z);
     if (h <= state.data.sea + 0.35) return false;
     const roadKind = cell.index.at(x, z);
-    const paved = roadKind === 1 || (roadKind !== 2 && inSquarePlaza(cell, x, z));
-    return paved && (!checkBuilding || !insideBuilding(x, z, h));
+    const sidewalk = roadKind === 1 && onVisibleSidewalkSlab(cell, x, z);
+    const plaza = roadKind !== 2 && inSquarePlaza(cell, x, z);
+    const paved = sidewalk || plaza;
+    return paved && clearOfPedestrianObstacles(x, z) && (!checkBuilding || !insideBuilding(x, z, h));
   }
 
   function routeRunsForCell(cell) {
@@ -181,7 +209,8 @@ export function createCharacterSystem(ctx) {
       const roadId = String(road.id ?? `${pointKey(road.pts[0])}:${pointKey(road.pts.at(-1))}`);
       for (const side of [-1, 1]) {
         const sideWidth = side > 0 ? (road.sideR || 1.3) : (road.sideL || 1.3);
-        const offset = (road.width || 7.2) * 0.5 + Math.min(2, Math.max(0.75, sideWidth * 0.55));
+        if (sideWidth < 0.6) continue;
+        const offset = (road.width || 7.2) * 0.5 + sideWidth * 0.5;
         const edge = road.pts.map((point, i) => {
           const prev = road.pts[Math.max(0, i - 1)], next = road.pts[Math.min(road.pts.length - 1, i + 1)];
           const dx = next[0] - prev[0], dz = next[1] - prev[1], length = Math.hypot(dx, dz) || 1;
