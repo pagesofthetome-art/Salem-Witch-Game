@@ -24,87 +24,9 @@ function noise(g, w, h, seed, count = 1600, alpha = 0.08) {
   }
 }
 
-function brickField(g, w, h, seed, color = [145, 66, 53]) {
-  const r = random(seed), course = 23, brickW = 56;
-  g.fillStyle = "#c9b9aa"; g.fillRect(0, 0, w, h);
-  for (let y = 0, row = 0; y < h; y += course, row++) {
-    const shift = row % 2 ? -brickW / 2 : 0;
-    for (let x = shift; x < w; x += brickW) {
-      const k = 0.79 + r() * 0.38;
-      const q = color.map(v => Math.max(0, Math.min(255, Math.round(v * k))));
-      g.fillStyle = `rgb(${q[0]},${q[1]},${q[2]})`;
-      g.fillRect(x + 2, y + 2, brickW - 4, course - 4);
-    }
-  }
-  noise(g, w, h, seed + 17, 900, 0.045);
-}
-
-function pane(g, x, y, w, h, opts = {}) {
-  const { frame = "#e2ddd2", glass = "#33424b", muntin = true, arch = false, sill = true } = opts;
-  const top = y, bottom = y + h, radius = w / 2;
-  g.fillStyle = frame;
-  if (arch) {
-    g.beginPath(); g.arc(x + w / 2, top + radius, radius + 5, Math.PI, 0); g.lineTo(x + w + 5, bottom + 4); g.lineTo(x - 5, bottom + 4); g.closePath(); g.fill();
-  } else g.fillRect(x - 5, y - 5, w + 10, h + 10);
-  g.fillStyle = "rgba(20,25,29,.45)";
-  if (arch) {
-    g.beginPath(); g.arc(x + w / 2, top + radius, radius, Math.PI, 0); g.lineTo(x + w, bottom); g.lineTo(x, bottom); g.closePath(); g.fill();
-  } else g.fillRect(x, y, w, h);
-  const grad = g.createLinearGradient(x, y, x + w, bottom);
-  grad.addColorStop(0, "#70808a"); grad.addColorStop(.48, glass); grad.addColorStop(1, "#1c262c");
-  g.fillStyle = grad;
-  if (arch) {
-    g.beginPath(); g.arc(x + w / 2, top + radius, radius - 2, Math.PI, 0); g.lineTo(x + w - 2, bottom - 2); g.lineTo(x + 2, bottom - 2); g.closePath(); g.fill();
-  } else g.fillRect(x + 2, y + 2, w - 4, h - 4);
-  g.fillStyle = "rgba(238,240,232,.16)"; g.beginPath(); g.moveTo(x + 4, y + 5); g.lineTo(x + w * .42, y + 5); g.lineTo(x + 5, y + h * .48); g.fill();
-  if (muntin) {
-    g.fillStyle = frame; g.fillRect(x + w * .49 - 2, y, 4, h);
-    g.fillRect(x, y + h * .52 - 2, w, 4);
-    if (arch) { g.beginPath(); g.arc(x + w / 2, top + radius, radius * .70, Math.PI, 0); g.strokeStyle = frame; g.lineWidth = 3; g.stroke(); }
-  }
-  if (sill) { g.fillStyle = "#bfb9ad"; g.fillRect(x - 10, bottom + 3, w + 20, 8); }
-}
-
-function drawBrickStory(g, w, h, seed, options = {}) {
-  const base = options.base || [145, 66, 53], frame = options.frame || "#e0d8c9";
-  brickField(g, w, h, seed, base);
-  const xs = [w * .19, w * .60];
-  for (const x of xs) pane(g, x, h * .18, w * .22, h * .57, { frame, arch: !!options.arch, glass: "#303941" });
-  if (options.quoins) {
-    g.fillStyle = frame;
-    for (let y = 0; y < h; y += 13) {
-      g.fillRect(6, y, 25, 7); g.fillRect(35, y + 7, 21, 6);
-      g.fillRect(w - 31, y, 25, 7); g.fillRect(w - 56, y + 7, 21, 6);
-    }
-  }
-  g.fillStyle = "rgba(45,38,33,.28)"; g.fillRect(0, h - 18, w, 5);
-}
-
-function drawStoreBase(g, w, h, seed, variant = 0) {
-  const colors = ["#2d3c34", "#452c2d", "#45413a"];
-  const band = colors[variant % colors.length];
-  g.fillStyle = "#bdb6a9"; g.fillRect(0, 0, w, h);
-  // Masonry piers and unlettered horizontal canopy/sign band.
-  g.fillStyle = "#8f4639"; g.fillRect(0, 0, w, h);
-  g.fillStyle = "#ddd7cb"; g.fillRect(0, 0, w, 23); g.fillRect(0, h - 26, w, 26);
-  g.fillStyle = band; g.fillRect(18, 27, w / 2 - 24, 70);
-  g.fillStyle = variant === 0 ? "#403b34" : "#31423a"; g.fillRect(w / 2 + 6, 27, w / 2 - 24, 70);
-  const x = 24, y = 116, ww = w - 48, hh = h - 153;
-  g.fillStyle = "#e2ded4"; g.fillRect(x - 7, y - 7, ww + 14, hh + 14);
-  const grad = g.createLinearGradient(x, y, x + ww, y + hh);
-  grad.addColorStop(0, "#68777d"); grad.addColorStop(.45, "#303a40"); grad.addColorStop(1, "#171e22");
-  g.fillStyle = grad; g.fillRect(x, y, ww, hh);
-  g.fillStyle = "rgba(255,255,255,.15)"; g.beginPath(); g.moveTo(x + 4, y + 4); g.lineTo(x + ww * .35, y + 4); g.lineTo(x + 5, y + hh * .46); g.fill();
-  g.fillStyle = "#ddd7cb"; g.fillRect(x + ww * .49 - 3, y, 6, hh); g.fillRect(x, y + hh * .65, ww, 5);
-  // Door leaf in one bay, kept neutral and text-free.
-  g.fillStyle = "#343b3e"; g.fillRect(x + ww * .70, y + hh * .39, ww * .19, hh * .61);
-  g.fillStyle = "#afb2ae"; g.fillRect(x + ww * .84, y + hh * .69, 4, 4);
-  noise(g, w, h, seed, 380, 0.035);
-}
-
 function drawService(g, w, h, seed) {
   g.fillStyle = "#a7a49c"; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < h; y += 38) {
+  for (let y = 0; y < h; y += 12) {
     g.fillStyle = "rgba(67,68,64,.16)"; g.fillRect(0, y, w, 2);
     g.fillStyle = "rgba(70,67,60,.12)"; g.fillRect((y / 38 % 2) * 36, y + 19, w, 2);
   }
@@ -121,30 +43,23 @@ function drawService(g, w, h, seed) {
 }
 
 function makeFrontageMaterials(anisotropy = 1) {
-  const texture = (draw, seed = 1) => {
-    const t = canvasTex(512, 512, (g, w, h) => draw(g, w, h, seed));
-    t.anisotropy = anisotropy;
-    return t;
-  };
   const tex = {
-    brick: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [145,66,53] }), 101),
-    quoins: texture((g, w, h, s) => drawBrickStory(g, w, h, s, { base: [143,62,49], frame: "#e8e3d8", quoins: true }), 131),
-    store: texture((g, w, h, s) => drawStoreBase(g, w, h, s, 0), 181),
-    service: texture(drawService, 251)
+    // Only the service elevation needs a private map. Windowed brick façades use the shared
+    // wallsBrick atlas so the sky system controls their night glow without extra draw calls.
+    service: canvasTex(512, 256, (g, w, h) => drawService(g, w, h, 251))
   };
-  const mat = map => new THREE.MeshLambertMaterial({ vertexColors: true, map });
+  tex.service.anisotropy = anisotropy;
+  const mat = map => new THREE.MeshLambertMaterial({ vertexColors: true, ...(map ? { map } : {}) });
   const materials = {
     tex,
     patches: [],
-    brick: mat(tex.brick), quoins: mat(tex.quoins), store: mat(tex.store),
+    brick: mat(), quoins: mat(), store: mat(),
     service: mat(tex.service),
-    trim: new THREE.MeshLambertMaterial({ vertexColors: true })
+    trim: mat()
   };
-  // All frontage surfaces are static wall materials; the city weather pass needs no snow or wet response.
   materials.patches = Object.values(materials).filter(v => v && v.isMaterial).map(m => [m, 0, 0]);
   return materials;
 }
-
 export { makeFrontageMaterials };
 
 function addBand(g, ring, y, height, color, lift = 0.035) {
@@ -177,6 +92,30 @@ function addFrontPilasters(g, ring, H, y0, y1, color, gap = 8.4, width = .18) {
   }
 }
 
+function addCornerQuoins(g, ring, H, y0, y1, color, seed = 1) {
+  const blockH = .42, lift = .055;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+    if (L < .8) continue;
+    const tx = dx / L, tz = dz / L, nx = dz / L, nz = -dx / L;
+    for (const end of [0, 1]) {
+      for (let y = y0, level = 0; y < y1 - .1; y += blockH, level++) {
+        const gap = .035, h0 = y + gap, h1 = Math.min(y + blockH - gap, y1);
+        const length = .30 + ((level + seed + i + end) % 2) * .08;
+        const t0 = end === 0 ? .03 : Math.max(.03, L - length);
+        const t1 = end === 0 ? Math.min(L - .03, length) : L - .03;
+        if (t1 <= t0) continue;
+        const ax = a[0] + tx * t0 + nx * lift, az = a[1] + tz * t0 + nz * lift;
+        const bx = a[0] + tx * t1 + nx * lift, bz = a[1] + tz * t1 + nz * lift;
+        const bottomA = Math.max(h0, H(ax, az) + .12), bottomB = Math.max(h0, H(bx, bz) + .12);
+        if (h1 <= Math.max(bottomA, bottomB) + .04) continue;
+        const tint = color.map(v => v * (level % 2 ? .94 : 1.02));
+        kit.quad(g, [ax,bottomA,az,0,0], [bx,bottomB,bz,1,0], [bx,h1,bz,1,1], [ax,h1,az,0,1], tint, [nx,0,nz]);
+      }
+    }
+  }
+}
+
 const PROFILES = {
   // 244–256 Essex: GIS footprint is one attached, irregular block. Repeated bays imply individual
   // storefront modules; street-facing detail is supported by several photos, rear is an estimate.
@@ -190,6 +129,8 @@ const PROFILES = {
 };
 
 function buildFrontage(b, H, M, bag, roofs, profile) {
+  const sharedGlow = !!M.sharedNightWindows;
+  const wallBay = sharedGlow ? 3.2 : 4.2, wallTile = sharedGlow ? 12.8 : 8.4;
   const ring = kit.ccw(b.ring), st = kit.groundStats(ring, H);
   const visualFloors = profile.floors || b.floors || 2;
   const floorH = profile.floorH || 3.15;
@@ -200,24 +141,35 @@ function buildFrontage(b, H, M, bag, roofs, profile) {
   const parapetTop = roofDeck + .72;
   const groundMaterials = profile.ground.map(k => M[k]);
   const upperMat = M[profile.upper], sideMat = M[profile.side] || upperMat;
+  const brickTint = rgb("#ffffff", 0.97 + random(hash(b.id))() * 0.06); // a few-percent procedural variation per footprint
   const gTrim = bag.geo(M.trim, true);
+  const tintFor = kind => ["brick", "quoins", "store"].includes(kind) ? brickTint : undefined;
   const wall = (o, L) => {
     const south = o[2] > .42;
     const corner = Math.abs(o[0]) > .68;
     if (profile.id === 7641) return { g: bag.geo(M.service, true), bay: 8.4, tile: 8.4, th: 3.2 };
     if (south) {
       const ix = Math.abs(Math.floor((L + sourceId(b) * .173) / 4.2)) % groundMaterials.length;
-      return { g: bag.geo(groundMaterials[ix], true), bay: 4.2, tile: 8.4, th: 3.35 };
+      const material = profile.ground[ix];
+      return { g: bag.geo(groundMaterials[ix], true), bay: wallBay, tile: wallTile, th: sharedGlow ? 6.7 : 3.35, c: tintFor(material) };
     }
     // Corner-store glazing wraps only where the panorama and block geometry suggest a public face.
-    if (corner && sourceId(b) === 2189 && L > 5.8)
-      return { g: bag.geo(groundMaterials[0], true), bay: 4.2, tile: 8.4, th: 3.35 };
-    return { g: bag.geo(sideMat, true), bay: 4.2, tile: 8.4, th: 3.15 };
+    if (corner && sourceId(b) === 2189 && L > 5.8) {
+      const material = profile.ground[0];
+      return { g: bag.geo(groundMaterials[0], true), bay: wallBay, tile: wallTile, th: sharedGlow ? 6.7 : 3.35, c: tintFor(material) };
+    }
+    return { g: bag.geo(sideMat, true), bay: wallBay, tile: wallTile, th: sharedGlow ? 6.3 : 3.15, c: tintFor(profile.side) };
   };
   kit.facade(ring, true, base, groundTop, base, wall, H);
-  if (roofDeck > groundTop + .15) {
-    kit.facade(ring, true, groundTop, roofDeck, groundTop, (o) => ({
-      g: bag.geo(o[2] > .42 ? upperMat : sideMat, true), bay: 4.2, tile: 8.4, th: floorH
+  // The shared atlas is vertically flipped by CanvasTexture: V=.5..1 selects its top row,
+  // which contains upper-story windows. Map each 3.15 m frontage floor to that same upper row.
+  for (let f = 1; f < visualFloors; f++) {
+    const floorBase = groundTop + (f - 1) * floorH, floorTop = Math.min(floorBase + floorH, roofDeck);
+    if (floorTop <= floorBase + .15) continue;
+    const textureBase = sharedGlow ? floorBase - floorH : floorBase;
+    kit.facade(ring, true, floorBase, floorTop, textureBase, (o) => ({
+      g: bag.geo(o[2] > .42 ? upperMat : sideMat, true), bay: wallBay, tile: wallTile, th: sharedGlow ? floorH * 2 : floorH,
+      c: tintFor(o[2] > .42 ? profile.upper : profile.side)
     }), H);
   }
   addBand(gTrim, ring, groundTop - .08, .16, profile.trim === "dark" ? rgb("#444440") : rgb("#c9c2b3"), .06);
@@ -230,8 +182,10 @@ function buildFrontage(b, H, M, bag, roofs, profile) {
   const cornice = profile.trim === "green" ? rgb("#38473b") : rgb("#ded8ca");
   addBand(gTrim, ring, roofDeck - .05, .20, cornice, .08);
   addBand(gTrim, ring, parapetTop - .14, .14, cornice, .06);
-  if (profile.trim === "pilaster" || profile.trim === "quoins") {
-    addFrontPilasters(gTrim, ring, H, groundTop, roofDeck, profile.trim === "pilaster" ? rgb("#ddd8cc") : rgb("#e4ded2"), profile.trim === "pilaster" ? 8.4 : 14.5, profile.trim === "pilaster" ? .20 : .24);
+  if (profile.trim === "pilaster") {
+    addFrontPilasters(gTrim, ring, H, groundTop, roofDeck, rgb("#ddd8cc"), 8.4, .20);
+  } else if (profile.trim === "quoins") {
+    addCornerQuoins(gTrim, ring, H, base, roofDeck, rgb("#e4ded2"), hash(b.id));
   }
   const roofColor = profile.id === 7641 ? rgb("#5a5c59") : C.roof;
   kit.parapetRoof(roofs, gTrim, ring, roofDeck, parapetTop, roofColor, profile.trim === "green" ? rgb("#727369") : rgb("#b7b1a4"), .42);
@@ -255,9 +209,18 @@ export function beginFrontages(cell, H, mats) {
       return geos.get(key)[0];
     }
   };
+  // Reuse the city's sky-driven emissive wall materials for all windowed frontage surfaces.
+  // Their atlas is original and shared with generic buildings; service walls keep their own blank texture.
+  const frontageMaterials = {
+    ...mats.fr,
+    brick: mats.wallsBrick,
+    quoins: mats.wallsBrick,
+    store: mats.wallsBrick,
+    sharedNightWindows: true
+  };
   return {
     colliders,
-    building(b, roofs) { const fn = FRONTAGES[sourceId(b)]; return fn ? fn(b, H, mats.fr, bag, roofs) : null; },
+    building(b, roofs) { const fn = FRONTAGES[sourceId(b)]; return fn ? fn(b, H, frontageMaterials, bag, roofs) : null; },
     meshes() { return [...geos.values()].filter(([g]) => !g.empty); }
   };
 }
