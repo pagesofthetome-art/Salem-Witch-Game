@@ -93,8 +93,8 @@ const COL = {
   zDay: C(0x3f7cc0), zNight: C(0x050912), hDay: C(0xc9d8e2), hNight: C(0x141c2a), twi: C(0xf08a4e), twiPink: C(0xd9788a),
   // Keep the daylight fill close to neutral: the warm sun supplies the Salem tone, while the
   // sky and fog add only a faint cool cast. Strong blue fill made asphalt and concrete read navy.
-  grey: C(0xa29f98), fogGrey: C(0xb6b4ad), sunLow: C(0xf2a05c), sunHigh: C(0xfff0d8), moon: C(0x9fb2e0),
-  hemiDay: C(0xd9dad8), hemiNight: C(0x4a5c84), gDay: C(0x6b6450), gNight: C(0x1d1b15),
+  grey: C(0x9fa2a3), fogGrey: C(0xb2b5b6), sunLow: C(0xf2a05c), sunHigh: C(0xfff0d8), moon: C(0x9fb2e0),
+  hemiDay: C(0xd3d9df), hemiNight: C(0x4a5c84), gDay: C(0x6b6450), gNight: C(0x1d1b15),
   seaDay: C(0x45677f), seaNight: C(0x101a24), cloudDark: C(0x262a32), cloudLit: C(0xf2f4f6), rain: C(0xc4ccd6), snow: C(0xf4f7fb)
 };
 const SHADOW = { medium: [1024, 55], high: [2048, 95] };

@@ -684,9 +684,11 @@ export function buildSquareStreets(cell, H, M, lines) {
       const c = { x: p.x + n[0] * o, z: p.z + n[1] * o };
       drawStripe(c, [p.tx, p.tz], 3.2, 0.6, white); // 0.6 m stripe + 0.6 m clear gap across the carriageway
     }
-    // Stop bar sits 1.35 m before the stripe edge, on the approach side. The geometry stays batched.
-    const stopOffset = 1.6 + 1.35 + 0.225, sb = { x: p.x - p.tx * stopOffset, z: p.z - p.tz * stopOffset, tx: p.tx, tz: p.tz };
-    drawAcrossRoad(sb, n, hw, 0.45, white);
+    // Stop bar sits 1.35 m before the stripe edge on the side away from the junction, across the
+    // approach lane only (traffic keeps right; +n is the right of travel along +tangent).
+    const junctionAhead = nearest ? nearest.station > target : target > L / 2, side = junctionAhead ? -1 : 1, q = -side;
+    const stopOffset = 1.6 + 1.35 + 0.225, sb = { x: p.x + side * p.tx * stopOffset + n[0] * q * hw / 2, z: p.z + side * p.tz * stopOffset + n[1] * q * hw / 2 };
+    drawAcrossRoad(sb, n, hw / 2, 0.45, white);
     if (addRamps) addCurbRamp(r, p, n);
   };
   const zebra = (id, d) => {

@@ -647,7 +647,7 @@ export function buildCell(cell, gx, gy, mats, boundary, H, opts = {}) {
     const name = String(rd.name || "").toLowerCase(), id = String(rd.id || i);
     const recent = /washington|(?:ma|rt|route)\s*[- ]?114/.test(name), worn = /gedney|margin/.test(name);
     const seed = hash(`${id}:${name}`), variation = 0.97 + ((seed % 601) / 10000); // stable ±3%
-    const base = recent ? "#5d5c59" : worn ? "#706d68" : (seed & 1 ? "#625f5b" : "#696660");
+    const base = recent ? "#5b5b5a" : worn ? "#6c6b68" : (seed & 1 ? "#5f5f5d" : "#656462");
     return rgb(base, variation);
   };
   const pointOnPolyline = (pts, distance) => {

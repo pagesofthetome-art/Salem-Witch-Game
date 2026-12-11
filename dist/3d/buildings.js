@@ -178,7 +178,7 @@ function makeGlowAtlas(anisotropy) {
         g.fillStyle = gr; g.fillRect(wx, wy, ww, wh);
         g.fillStyle = "#171b1c"; g.fillRect(wx + ww * .48 - 1.5, wy, 3, wh); g.fillRect(wx, wy + wh * .52 - 1.5, ww, 3);
       }
-      if (upperLit.includes(bay)) {
+      if (upperLit.has(bay)) {
         const win = upperWindowMetrics(bay, 0);
         const gr = g.createRadialGradient(win.x + win.w * .45, win.y + win.h * .55, 2, win.x + win.w * .45, win.y + win.h * .55, win.h * .75);
         gr.addColorStop(0, "#ffcf8a"); gr.addColorStop(1, "#ad7138");

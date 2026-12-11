@@ -10,13 +10,13 @@
 // One vertex-colour mesh is merged per cell to preserve the old tree draw-call count.
 import * as THREE from "three";
 
-const CROWN = {
-  maple: [0x526448, 0x5b6948, 0x626d4f],
-  vase: [0x53634b, 0x5a684e, 0x65704e],
-  column: [0x4f6148, 0x59684c],
-  ornamental: [0x656d50, 0x6c7156, 0x786f59],
-  airy: [0x5c684b, 0x687251, 0x74775c],
-  shrub: [0x536249, 0x606d50]
+const CROWN = {           // summer canopy, within the round-2 palette (#4f6b36-#6f8a4a, slightly wider for ornamentals)
+  maple: [0x5a7a3e, 0x648443, 0x6e8a4a],
+  vase: [0x587540, 0x618046, 0x6b874c],
+  column: [0x4f6b38, 0x587440],
+  ornamental: [0x6f8a4a, 0x7a8f52, 0x86905a],
+  airy: [0x63803f, 0x6e8a4a, 0x79905a],
+  shrub: [0x4e6b37, 0x58733f]
 };
 const TRUNK = 0x514238;
 const TWO_PI = Math.PI * 2;
