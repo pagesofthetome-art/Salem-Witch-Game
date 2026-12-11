@@ -20,6 +20,7 @@ from scipy import ndimage as ndi
 work, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 CELLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dist", "data", "salem", "cells")
+ALPHA_RANGE, ALPHA_LEVELS = (0.2, 0.8), 64
 PAD, S = 32, 0.25                         # padding (m) and working resolution (m/px)
 N = int((256 + 2 * PAD) / S)              # 1280 px working raster
 
@@ -167,18 +168,23 @@ def process(cx, cy):
     p0 = int(PAD / S); crop = slice(p0, p0 + int(256 / S))
     col = clean[crop, crop]; alpha = alpha[crop, crop]
     # Alpha never reaches 0: WebP drops colour under fully transparent pixels, which would bleed
-    # black into paving edges under bilinear filtering. The shader treats A < 0.03 as lawn.
-    img = np.dstack([np.clip(col, 0, 1) * 255, 4 + np.clip(alpha, 0, 1) * 251]).astype(np.uint8)
-    im = Image.fromarray(img, "RGBA").resize((512, 512), Image.LANCZOS)
+    # black into paving edges under bilinear filtering. Alpha stores only the paved-share range the
+    # renderer can see (ALPHA_RANGE; the shader's thresholds and grass break-up saturate outside it)
+    # in ALPHA_LEVELS steps, which renders the same and compresses far better than full precision.
+    im = Image.fromarray(np.dstack([np.clip(col, 0, 1) * 255, np.clip(alpha, 0, 1) * 255]).astype(np.uint8), "RGBA").resize((512, 512), Image.LANCZOS)
+    a8 = np.asarray(im).copy(); t = np.clip((a8[..., 3] / 255.0 - ALPHA_RANGE[0]) / (ALPHA_RANGE[1] - ALPHA_RANGE[0]), 0, 1)
+    a8[..., 3] = np.rint(4 + np.rint(t * ALPHA_LEVELS) / ALPHA_LEVELS * 251).astype(np.uint8)
+    im = Image.fromarray(a8, "RGBA")
     im.save(os.path.join(out, f"{cx}_{cy}.webp"), quality=80, method=6, exact=True)   # keep RGB under alpha 0
-    return {"paved": round(float(alpha.mean()), 3)}
+    return stats(os.path.join(out, f"{cx}_{cy}.webp"))
 
 def job(k):
     cx, cy = k
     return k, process(cx, cy)
 
 def stats(f):
-    return {"paved": round(float((np.asarray(Image.open(f))[..., 3].astype(np.float32) - 4).mean() / 251), 3)}
+    a = np.clip((np.asarray(Image.open(f))[..., 3].astype(np.float32) - 4) / 251, 0, 1)
+    return {"paved": round(float((a > 0.5).mean()), 3)}                     # share of cell drawn paved
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:]]
@@ -198,7 +204,9 @@ if __name__ == "__main__":
     for f in sorted(glob.glob(os.path.join(out, "*_*.webp"))):
         cells[os.path.basename(f)[:-5]] = stats(f)
     json.dump({
-        "schema": "salem-ground-map-1",
+        "schema": "salem-ground-map-2",
+        "alpha_range": list(ALPHA_RANGE), "alpha_levels": ALPHA_LEVELS,
+        "alpha_decode": "paved = alpha_range[0] + (alpha_range[1] - alpha_range[0]) * clamp((A8 - 4) / 251, 0, 1)",
         "source": "MassGIS Massachusetts 2025 Aerial Imagery (RGB + CIR tile services), 15 cm, 18 Mar - 23 Apr 2025",
         "licence": "No restrictions apply to these data (MassGIS). Acknowledgement: MassGIS.",
         "cell_size_m": 256, "pixels": 512, "m_per_px": 0.5,

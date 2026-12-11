@@ -72,7 +72,7 @@ vec3 gAerial = vec3(0.5);
     float inside = uGroundOn * float(all(equal(uSlot[gs], gc)));
     vec3 guv = vec3((vGW.xz - gc * ${CELL.toFixed(1)} + ${(CELL / 2).toFixed(1)}) / ${CELL.toFixed(1)}, float(gs));
     vec4 g = texture(uGroundArr, guv);
-    gIn = inside; gA = (g.a * 255.0 - 4.0) / 251.0;
+    gIn = inside; gA = 0.2 + 0.6 * clamp((g.a * 255.0 - 4.0) / 251.0, 0.0, 1.0);   // alpha_range in index.json
     gPaved = inside * smoothstep(0.42, 0.62, gA);
     vec3 gsr = pow(g.rgb, vec3(1.0 / 2.2));
     gBr = smoothstep(0.035, 0.08, gsr.r - max(gsr.g, gsr.b));

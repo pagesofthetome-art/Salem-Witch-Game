@@ -96,9 +96,11 @@ print("road nodes", int(on_full.sum()), flush=True)
 apaved = np.full((H, W), np.nan)
 gi = os.path.join(GROUND, "index.json")
 if os.path.exists(gi):
-    for k in json.load(open(gi))["cells"]:
+    gidx = json.load(open(gi)); lo, hi = gidx.get("alpha_range", [0.0, 1.0])
+    for k in gidx["cells"]:
         cx, cy = map(int, k.split("_"))
-        a = np.asarray(Image.open(os.path.join(GROUND, k + ".webp")).convert("RGBA"))[..., 3].astype(np.float32) / 255
+        a = np.asarray(Image.open(os.path.join(GROUND, k + ".webp")).convert("RGBA"))[..., 3].astype(np.float32)
+        a = lo + (hi - lo) * np.clip((a - 4) / 251, 0, 1)                 # paved share (see ground README)
         x0, z0 = cx * 256 - 128, cy * 256 - 128
         i0, j0 = int((x0 - ox) / STEP), int((z0 - oz) / STEP)
         sub = ndi.uniform_filter(a, 4)[2::4, 2::4][:128, :128]   # 0.5 m px -> 2 m nodes

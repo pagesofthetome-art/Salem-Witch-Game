@@ -67,7 +67,7 @@ The owner asked to take this city-wide and make it more accurate; file size was 
 ### Coverage
 
 - `tools/aerial_cells.py` now defaults to every cell holding Salem GIS buildings or streets.
-- 320 cells were fetched with no missing tiles. The maps total about 23 MB.
+- 320 cells were fetched with no missing tiles. The maps total about 17 MB, after storing alpha over 0.2–0.8 only (0.2 to 0.8 in 64 steps, where the shader can see it): rendered output is unchanged and the maps are 37 % smaller.
 
 ### Classifier (`tools/ground_maps.py`)
 
@@ -93,7 +93,7 @@ Pass 1 was tuned on downtown. City-wide, the leaf-off spring imagery fooled it, 
 
 ### Terrain
 
-- Re-levelled with the city-wide maps: 650,404 nodes changed, mean 0.27 m. Paved frontage is set flush everywhere, not only downtown.
+- Re-levelled with the city-wide maps: 641,339 nodes changed, mean 0.27 m. Paved frontage is set flush everywhere, not only downtown.
 
 ### Checks (pass 2)
 
@@ -104,7 +104,7 @@ Pass 1 was tuned on downtown. City-wide, the leaf-off spring imagery fooled it, 
   - Marsh and ponds are no longer paved.
 - **Downtown regression:** the 8 points from pass 1 are unchanged apart from tufted lawn edges.
 - **Quality cycle:** Low → Ultra with no errors.
-- **Single file at Ultra:** boots with 49 maps loaded and no errors. It is now about 50 MB.
+- **Single file at Ultra:** boots with 49 maps loaded and no errors. It is now 42.7 MB; the Play zip is 29.7 MiB.
 
 ## Open
 

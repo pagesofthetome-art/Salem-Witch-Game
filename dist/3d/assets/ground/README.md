@@ -1,11 +1,11 @@
 # Aerial ground maps
 
-One 512 × 512 WebP per 256 m game cell (0.5 m per pixel), city-wide: every cell that holds Salem GIS buildings or streets, plus the original downtown block (320 files, about 28 MB). `index.json` lists them.
+One 512 × 512 WebP per 256 m game cell (0.5 m per pixel), city-wide: every cell that holds Salem GIS buildings or streets, plus the original downtown block (320 files, about 17 MB). `index.json` lists them.
 
 - **Source:** MassGIS, Massachusetts 2025 Aerial Imagery: the RGB tile service and the colour-infrared (CIR) tile service. The imagery has a 15 cm ground resolution and was flown 18 March – 23 April 2025, leaf-off.
 - **Licence:** MassGIS states "No restrictions apply to these data"; acknowledgement of MassGIS is appreciated. **Acknowledgement: MassGIS (Bureau of Geographic Information), Commonwealth of Massachusetts.**
 - **RGB:** paving colour (sRGB). Cars, people, road paint and cast shadows are detected and filled from nearby clean paving. Building roofs are replaced with the nearest open ground. This is an *estimate* of the bare surface, not the photo itself.
-- **Alpha:** paved share, 4–255. Values below about 0.5 are lawn, planting or natural ground. It combines:
+- **Alpha:** paved share. Only the range the renderer can see, 0.2–0.8, is stored, in 64 steps. Decode it as `paved = 0.2 + 0.6 · clamp((A − 4) / 251, 0, 1)`, as recorded in `index.json`; the shader's thresholds saturate outside that range, so it renders the same as full precision at about 60 % of the size. Values below about 0.5 are lawn, planting or natural ground. It combines:
   - the infrared vegetation index (NDVI);
   - leaf-off tests: speckled-NDVI woodland, and yellow-brown dormant grass, leaf litter and soil;
   - open water, from NDVI below −0.25 plus the lidar's hydro-flattened sea;
