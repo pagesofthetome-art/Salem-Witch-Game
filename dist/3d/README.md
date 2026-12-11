@@ -4,7 +4,15 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 
 ## Graphics floor and performance targets
 
-- **The minimum look is Direct3D 8.1-era graphics.** "Low" quality is the floor: per-vertex colour × small tiling textures (mipmapped, bilinear), Lambert lighting from a hemisphere light plus one directional light, linear fog, and no real-time shadows or post-processing. Higher presets only draw farther and sharper; they add no new effects.
+- **The minimum look is Direct3D 8.1-era graphics.** "Low" quality is the floor: per-vertex colour × small tiling textures (mipmapped, bilinear), Lambert lighting from a hemisphere light plus one directional light, linear fog, and no real-time shadows or post-processing. Medium draws farther and sharper with the same effects.
+- **High** swaps the city's ground, sidewalk, curb, terrain, roof and façade materials for physically based twins with CC0 photo maps: colour, normal, roughness and ambient occlusion (`pbr.js`, maps in `assets/tex/pbr/`). It also turns on sun shadows and a sky-reflection environment.
+- **Ultra** adds a post-processing chain (`post.js`):
+  - 4× MSAA, in a half-float target.
+  - Ground-truth ambient occlusion (GTAO) at half resolution, with a Poisson denoise.
+  - Bloom on lamps and lit windows, stronger at night.
+  - 4096 px sun shadows.
+  - Pixel ratio up to 2.5.
+  - Built for the Galaxy S25 class of phone; Ultra builds the same cells as High.
 - **It must stay playable on a current Android phone.** Phones start on Low:
   - 3 × 3 cells of 256 m each.
   - Pixel ratio 1, no MSAA.
@@ -16,6 +24,7 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 | Low (Direct3D 8.1-class floor) | 3 × 3 | 230 m | 1 |
 | Medium (phone default) | 5 × 5 | 380 m | 1.5 |
 | High (desktop default) | 7 × 7 | 620 m | 2 |
+| Ultra (S25 / desktop GPU) | 7 × 7 | 700 m | 2.5 |
 
 ## Files
 
@@ -26,6 +35,9 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 | `square.js` | Hand-built Gedney / Margin square: civic buildings keyed to footprint IDs, Riley Memorial Plaza, lots, markings, lamps, parked vehicles. |
 | `sky.js` | Persistent clock, weather, sky dome, precipitation, lamp and window lighting. |
 | `main.js` | Scene, cell streaming, input (keyboard, mouse, touch joystick), 2D collision, HUD, quality presets. |
+| `pbr.js` | High/Ultra photo materials: loads `assets/tex/pbr/`, builds MeshStandardMaterial twins brightness-matched to the canvas textures, swaps them in place on quality change. Façades keep the window atlas and add world-space brick/clapboard detail on wall pixels only. |
+| `ground.js` | High/Ultra aerial ground maps (`assets/ground/`, MassGIS 2025): streams per-cell maps into a 7 × 7 texture array indexed by world position and patches the road, sidewalk and terrain twins (brick where the photo is brick, paved frontage where grass used to be, road-wear brightness). |
+| `post.js` | Ultra post chain (MSAA, GTAO, bloom, output) and the live sky environment map (PMREM of the dome every 1.5 s) used from Medium up. |
 | `vendor/` | three.js r180 (MIT), vendored so nothing loads from a CDN. |
 
 Splitting the renderer into these files is meant to let data, model and UI work proceed on separate branches.
@@ -75,6 +87,24 @@ All textures are drawn procedurally at load. They hold detail in near-white tone
 | Grass | 256² | Mottled turf with blade strokes; tints the terrain |
 
 Brick-coloured buildings use the brick façade; the others use clapboard. Anisotropic filtering: Low 1×, Medium 8×, High 16× (capped by the GPU).
+
+On High and Ultra these canvases are replaced by CC0 photo sets from ambientCG (see `assets/tex/pbr/README.md`):
+
+| Surface | Set | Real tile size |
+|---|---|---|
+| Road | Road012A | 4 m |
+| Sidewalk | Concrete010 | 1.5 m slabs |
+| Curb | Granite002A | — |
+| Grass | Grass004 | 2.2 m |
+| Roof | RoofingTiles003 (slate) | 2 m |
+| Brick | Bricks097 | about 0.065 m courses |
+| Clapboard | WoodSiding009 | about 0.115 m exposure |
+| Square pavers | PavingStones152 | — |
+
+- Tinted sets are stored with a neutral grey mean, so the round-2 vertex palettes still choose the colour. `pbr.js` matches each twin's brightness to the canvas texture it replaces.
+- Pitched roofs now write metric UVs (6 m per unit, along the ridge and up the slope), like flat roofs. Shingles and slates keep their real size on every roof, on all tiers.
+- A module that adds its own material can opt into the same treatment with MeshStandardMaterial and `sky.register(...)`.
+- To edit a twin's shader, stage it in `material.userData.salemPreCompile` and set `userData.salemPreKey`. `sky.js` runs that hook before its own weather edits.
 
 ## Time and weather (`sky.js`)
 
@@ -193,8 +223,11 @@ So that several contributors can work without editing the same file:
 
 - `frontages.js`: `FRONTAGES[footprintSourceId] = (b, H, M, bag, roofs) => collider | null`. `meshes.js` asks it about every footprint that `square.js` does not own. Its materials come from `makeFrontageMaterials()`; list `[material, snowK, wetK]` in `patches` to get weather.
 - `trees.js`: `buildTreeKit(group, trees, H, mats, opts)`. Return `true` when the kit placed a cell's trees, or `false` to keep the built-in instanced trees. `opts.quality` is passed in.
+- `buildings.js`: `buildGenericBuilding(b, H, mats, { walls, bricks, roofs }, { rand, gx, gy, quality })` returns a collider to replace the built-in walls/roof of any footprint that neither `square.js` nor `frontages.js` owns, or `null` to keep it. `makeBuildingMaterials(anisotropy)` runs once; its result is `mats.bk` and its `tex` is merged into `mats.tex`.
+- `props.js`: `buildProps(group, cell, { H, mats, index, lines, gx, gy, quality, colliders, posts })` runs once per cell after trees and returns building-style colliders; push thin posts into `posts` as `[x, z]` to collide like tree trunks.
+- Trees whose point falls inside a carriageway are dropped before `buildTreeKit` is called.
 - `sky.js`: `sky.register(mat, snowK, wetK)` and `sky.unregister(mat)` for materials created after start-up (characters, NPCs, props).
 - `assets.js`: `assetURL(path)` for GLB and texture files under `dist/3d/assets/`. The single-file build embeds that folder automatically.
 - `square.js` exports `kit`, its building helpers (`facade`, `parapetRoof`, `obox`, `rectCollider` and more), for reuse.
 
-Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`.
+Owners and lanes are in `docs/AI_DIRECTION_2026-12-10.md`; round-2 lanes and briefs are in `docs/briefs/round2/`.

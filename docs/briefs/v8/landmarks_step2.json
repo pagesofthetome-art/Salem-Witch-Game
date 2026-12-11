@@ -1,0 +1,391 @@
+{
+ "schema": "salem-v8-landmarks-1",
+ "note": "Five Step-2 landmarks. Footprint = City of Salem Building_Footprints polygon as stored in dist/data/salem/cells (EPSG:26986 metres relative to E 249573.847, N 918947.977; [east, north]). Game XZ = [east, -north]. Ground heights are bilinear samples of dist/data/salem/terrain (USGS 3DEP lidar, 2 m nodes, NAVD88 metres, after the aerial ground adjustment) at the footprint vertices. Measured: footprint, ground. Everything about the building above ground is for you to establish from confirmed references and label.",
+ "landmarks": [
+  {
+   "name": "Seven Gables",
+   "source_id": 8112,
+   "struct_id": "250654_919210",
+   "cell_id": "CELL_X_P0004_Y_M0001",
+   "roofprint_source": "ROOFPRINT_SHIFTED",
+   "footprint_en": [
+    [
+     1089.4,
+     252.3
+    ],
+    [
+     1083.72,
+     248.11
+    ],
+    [
+     1071.58,
+     264.59
+    ],
+    [
+     1081.11,
+     271.61
+    ],
+    [
+     1088.13,
+     262.09
+    ],
+    [
+     1084.28,
+     259.25
+    ],
+    [
+     1089.4,
+     252.3
+    ]
+   ],
+   "footprint_game_xz": [
+    [
+     1089.4,
+     -252.3
+    ],
+    [
+     1083.72,
+     -248.11
+    ],
+    [
+     1071.58,
+     -264.59
+    ],
+    [
+     1081.11,
+     -271.61
+    ],
+    [
+     1088.13,
+     -262.09
+    ],
+    [
+     1084.28,
+     -259.25
+    ],
+    [
+     1089.4,
+     -252.3
+    ]
+   ],
+   "centroid_game_xz": [
+    1083.04,
+    -259.66
+   ],
+   "ground_m": {
+    "min": 3.79,
+    "mean": 3.94,
+    "max": 4.19
+   },
+   "area_sq_ft": 2164
+  },
+  {
+   "name": "Corwin House",
+   "source_id": 7021,
+   "struct_id": "249391_919174",
+   "cell_id": "CELL_X_M0001_Y_M0001",
+   "roofprint_source": "ROOFPRINT_SHIFTED",
+   "footprint_en": [
+    [
+     -180.46,
+     221.23
+    ],
+    [
+     -180.16,
+     219.31
+    ],
+    [
+     -183.91,
+     218.71
+    ],
+    [
+     -184.21,
+     220.63
+    ],
+    [
+     -189.24,
+     219.83
+    ],
+    [
+     -191.08,
+     231.34
+    ],
+    [
+     -176.37,
+     233.69
+    ],
+    [
+     -174.53,
+     222.18
+    ],
+    [
+     -180.46,
+     221.23
+    ]
+   ],
+   "footprint_game_xz": [
+    [
+     -180.46,
+     -221.23
+    ],
+    [
+     -180.16,
+     -219.31
+    ],
+    [
+     -183.91,
+     -218.71
+    ],
+    [
+     -184.21,
+     -220.63
+    ],
+    [
+     -189.24,
+     -219.83
+    ],
+    [
+     -191.08,
+     -231.34
+    ],
+    [
+     -176.37,
+     -233.69
+    ],
+    [
+     -174.53,
+     -222.18
+    ],
+    [
+     -180.46,
+     -221.23
+    ]
+   ],
+   "centroid_game_xz": [
+    -182.5,
+    -223.37
+   ],
+   "ground_m": {
+    "min": 7.6,
+    "mean": 7.72,
+    "max": 7.94
+   },
+   "area_sq_ft": 1949
+  },
+  {
+   "name": "Custom House",
+   "source_id": 3502,
+   "struct_id": "250350_919192",
+   "cell_id": "CELL_X_P0003_Y_M0001",
+   "roofprint_source": "ROOFPRINT_SHIFTED",
+   "footprint_en": [
+    [
+     782.17,
+     247.86
+    ],
+    [
+     788.0,
+     237.05
+    ],
+    [
+     775.01,
+     230.06
+    ],
+    [
+     769.17,
+     240.9
+    ],
+    [
+     766.55,
+     239.49
+    ],
+    [
+     762.39,
+     247.21
+    ],
+    [
+     780.83,
+     257.14
+    ],
+    [
+     785.01,
+     249.39
+    ],
+    [
+     782.17,
+     247.86
+    ]
+   ],
+   "footprint_game_xz": [
+    [
+     782.17,
+     -247.86
+    ],
+    [
+     788.0,
+     -237.05
+    ],
+    [
+     775.01,
+     -230.06
+    ],
+    [
+     769.17,
+     -240.9
+    ],
+    [
+     766.55,
+     -239.49
+    ],
+    [
+     762.39,
+     -247.21
+    ],
+    [
+     780.83,
+     -257.14
+    ],
+    [
+     785.01,
+     -249.39
+    ],
+    [
+     782.17,
+     -247.86
+    ]
+   ],
+   "centroid_game_xz": [
+    776.14,
+    -243.64
+   ],
+   "ground_m": {
+    "min": 3.56,
+    "mean": 4.22,
+    "max": 4.63
+   },
+   "area_sq_ft": 3933
+  },
+  {
+   "name": "Hamilton Hall",
+   "source_id": 5150,
+   "struct_id": "249366_918961",
+   "cell_id": "CELL_X_M0001_Y_P0000",
+   "roofprint_source": "ROOFPRINT_SHIFTED",
+   "footprint_en": [
+    [
+     -195.16,
+     8.08
+    ],
+    [
+     -216.16,
+     1.99
+    ],
+    [
+     -220.81,
+     18.01
+    ],
+    [
+     -199.8,
+     24.11
+    ],
+    [
+     -195.16,
+     8.08
+    ]
+   ],
+   "footprint_game_xz": [
+    [
+     -195.16,
+     -8.08
+    ],
+    [
+     -216.16,
+     -1.99
+    ],
+    [
+     -220.81,
+     -18.01
+    ],
+    [
+     -199.8,
+     -24.11
+    ],
+    [
+     -195.16,
+     -8.08
+    ]
+   ],
+   "centroid_game_xz": [
+    -207.98,
+    -13.05
+   ],
+   "ground_m": {
+    "min": 6.96,
+    "mean": 7.14,
+    "max": 7.46
+   },
+   "area_sq_ft": 3927
+  },
+  {
+   "name": "Derby Wharf Lighthouse",
+   "source_id": 11359,
+   "struct_id": "250657_918632",
+   "cell_id": "CELL_X_P0004_Y_P0001",
+   "roofprint_source": "ROOFPRINT",
+   "footprint_en": [
+    [
+     1082.49,
+     -313.03
+    ],
+    [
+     1086.72,
+     -315.41
+    ],
+    [
+     1084.72,
+     -318.95
+    ],
+    [
+     1080.49,
+     -316.57
+    ],
+    [
+     1082.49,
+     -313.03
+    ]
+   ],
+   "footprint_game_xz": [
+    [
+     1082.49,
+     313.03
+    ],
+    [
+     1086.72,
+     315.41
+    ],
+    [
+     1084.72,
+     318.95
+    ],
+    [
+     1080.49,
+     316.57
+    ],
+    [
+     1082.49,
+     313.03
+    ]
+   ],
+   "centroid_game_xz": [
+    1083.61,
+    315.99
+   ],
+   "ground_m": {
+    "min": 1.6,
+    "mean": 1.71,
+    "max": 1.94
+   },
+   "area_sq_ft": 212
+  }
+ ]
+}

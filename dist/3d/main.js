@@ -4,6 +4,10 @@ import { SalemData, CELL_SIZE, cellIndex, cellKey, sampleTerrain } from "./data.
 import { makeMaterials, buildCell, buildTerrainMeshes, disposeGroup } from "./meshes.js";
 import { Sky } from "./sky.js";
 import { assetURL } from "./assets.js";
+import { createCharacterSystem } from "./characters.js";
+import { createPost } from "./post.js";
+import { loadPBR, createPBR } from "./pbr.js";
+import { createGroundMaps } from "./ground.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
@@ -13,8 +17,16 @@ const MOBILE = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i
 const QUALITY = {
   low: { label: "Low", radius: 1, fine: -1, fog: [55, 230], pr: 1, aniso: 1 },
   medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 2, aniso: 8 },
-  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 }
+  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 },
+  // Ultra (S25-class phones, desktop): High's city plus 4x MSAA, GTAO, bloom, 4096 sun shadows (post.js).
+  ultra: { label: "Ultra", radius: 3, fine: 3, fog: [170, 700], pr: 2.5, aniso: 16 },
+  // Epic (desktop GPU, e.g. a cloud gaming PC): 11 x 11 cells (about 2.8 km across), 2 m terrain out to 4 rings,
+  // 8x MSAA with finer AO, 8192 sun shadows over a wider area, more shadowed street lamps and more pedestrians.
+  epic: { label: "Epic (PC)", radius: 5, fine: 4, fog: [260, 1350], pr: 2.5, aniso: 16, boot: 3, inflight: 6 }
 };
+const ORDER = ["low", "medium", "high", "ultra", "epic"];
+const POST = q => q === "ultra" || q === "epic";                                   // tiers that use post.js
+const buildQuality = () => POST(state.quality) ? "high" : state.quality;           // modules treat Ultra/Epic as High
 const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
 
 function setStatus(msg, state) { $("statusText").textContent = msg; $("statusDot").className = "dot" + (state ? " " + state : ""); }
@@ -62,14 +74,15 @@ const avatar = new THREE.Group();
 }
 
 const state = {
-  data: null, mats: null, quality: MOBILE ? "medium" : "high", third: false,
+  data: null, mats: null, quality: MOBILE ? "medium" : "ultra", third: false, camDist: 4.4,
   player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
   look: { id: null, x: 0, y: 0 }, cells: new Map(), terrain: new Map(), groundY: 0, pending: new Set(), buildQueue: [], ready: false,
-  prScale: 1, fpsEma: 60, slowTime: 0, bob: 0
+  prScale: 1, fpsEma: 60, slowTime: 0, bob: 0, chars: null
 };
 window.salem3d = state; // debugging hook for collaborators
 state.assetURL = assetURL;  // GLB/PNG/JPG under dist/3d/assets/, in both the web and single-file builds
 state.renderer = renderer; state.scene = scene;
+const post = createPost(renderer, scene, camera); state.post = post;
 try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.quality = q; } catch (e) { }
 
 function applyQuality() {
@@ -87,6 +100,10 @@ function applyQuality() {
       scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     }
   }
+  post.setEnabled(POST(state.quality), state.quality === "epic");
+  state.pbr?.setEnabled(state.quality === "high" || POST(state.quality));   // photo PBR twins (pbr.js)
+  if (state.pbr?.enabled && state.ground) for (const c of state.cells.values()) state.ground.bind(c.gx, c.gy);
+  if (state.sky) post.setEnvironment(state.quality !== "low", state.sky.dome);
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
   if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
   $("qualityBtn").textContent = "Quality: " + q.label;
@@ -98,6 +115,7 @@ function updateSkyButtons() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  post.resize();
 }
 addEventListener("resize", resize);
 
@@ -130,7 +148,7 @@ function updateStreaming() {
   }
   for (const [cx, cy] of want) {
     const k = cellKey(cx, cy);
-    if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= 3) continue;
+    if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= (QUALITY[state.quality].inflight || 3)) continue;
     state.pending.add(k);
     state.data.loadCell(cx, cy).then(cell => { if (cell) queueCell(k, cx, cy, cell); })
       .catch(err => { console.warn("cell", k, err); setStatus("A map cell failed to load (" + k + ").", "error"); })
@@ -161,8 +179,9 @@ function buildOne() {
   const job = state.buildQueue.shift(); if (!job) return relod();
   if (state.cells.has(job.k)) return;
   const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
-  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: state.quality });
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: buildQuality(), cell: job.cell });
   built.gx = job.cx; built.gy = job.cy;
+  if (state.pbr?.enabled) state.ground?.bind(job.cx, job.cy);
   state.cells.set(job.k, built); scene.add(built.group);
 }
 
@@ -275,12 +294,60 @@ $("sprintBtn").addEventListener("contextmenu", e => e.preventDefault());
 let firstTouch = true;
 function placeRestStick() { if (MOBILE && state.stick.id === null) { const s = $("stick"); s.style.left = Math.max(150, innerWidth * 0.2) + "px"; s.style.top = (innerHeight - 110) + "px"; s.classList.add("rest"); } }
 placeRestStick(); addEventListener("resize", placeRestStick);
-addEventListener("keydown", e => { if (e.target.closest?.("button")) return; state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); });
+// Desktop: one-key shortcuts for every HUD button (V view, T +2 h, G weather, P quality, Home downtown, H/F1 help,
+// F fullscreen). Movement keys are polled in frame(); toggles fire once per press.
+const HOTKEYS = { KeyV: "viewBtn", KeyT: "timeBtn", KeyG: "weatherBtn", KeyP: "qualityBtn", Home: "homeBtn", KeyH: "helpBtn", F1: "helpBtn" };
+function toggleHelp(open = !$("help").classList.contains("open")) {
+  $("help").classList.toggle("open", open);
+  if (open && document.pointerLockElement) document.exitPointerLock();
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => { });
+}
+addEventListener("keydown", e => {
+  if (e.target.closest?.("button, input")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;                           // leave browser shortcuts alone
+  if (!e.repeat) {
+    if (e.code === "Escape" && $("help").classList.contains("open")) { toggleHelp(false); return; }
+    if (e.code === "KeyH" || e.code === "F1") { e.preventDefault(); toggleHelp(); return; }
+    if (e.code === "KeyF") { toggleFullscreen(); return; }
+    if (HOTKEYS[e.code] && state.ready) { $(HOTKEYS[e.code]).click(); return; }
+  }
+  state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+});
 addEventListener("keyup", e => state.keys.delete(e.code));
 addEventListener("blur", () => state.keys.clear());
 const view = $("scene");
+// Mouse look. Desktop: click the view to capture the mouse (pointer lock: move to look, no button held), Esc releases.
+// If the browser refuses the lock (some embeds), click-and-drag still looks around.
+const MOUSE_SENS = 0.0022;                                                  // radians per mouse count while captured
+let mouseLocked = false;
+async function lockMouse() {
+  if (MOBILE || mouseLocked || !view.requestPointerLock) return;
+  try { await view.requestPointerLock({ unadjustedMovement: true }); }       // raw mouse counts where supported
+  catch (e) { try { await view.requestPointerLock(); } catch (e2) { /* drag-to-look remains */ } }
+}
+document.addEventListener("pointerlockchange", () => {
+  mouseLocked = document.pointerLockElement === view;
+  document.body.classList.toggle("locked", mouseLocked);
+  if (mouseLocked) state.look.id = null;
+});
+document.addEventListener("mousemove", e => {
+  if (!mouseLocked) return;
+  const p = state.player;
+  p.yaw -= e.movementX * MOUSE_SENS;
+  p.pitch = Math.max(-1.25, Math.min(0.9, p.pitch - e.movementY * MOUSE_SENS));
+});
+view.addEventListener("wheel", e => {                                        // third person: wheel zooms the camera
+  e.preventDefault();
+  state.camDist = Math.max(1.8, Math.min(14, state.camDist * Math.exp(e.deltaY * 0.0012)));
+}, { passive: false });
+view.addEventListener("contextmenu", e => e.preventDefault());
 view.addEventListener("pointerdown", e => {
-  view.setPointerCapture(e.pointerId);
+  if (e.pointerType === "mouse" && e.button === 0 && state.ready && !mouseLocked) lockMouse();
+  if (mouseLocked) return;
+  try { view.setPointerCapture(e.pointerId); } catch (err) { /* a pending pointer-lock request can refuse capture */ }
   if (e.pointerType === "touch" && firstTouch) { firstTouch = false; if (wantLandscape) goLandscape(); }
   if (e.pointerType === "touch" && e.clientX < innerWidth * 0.5 && state.stick.id === null) {
     Object.assign(state.stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
@@ -311,13 +378,13 @@ $("viewBtn").onclick = () => { state.third = !state.third; $("viewBtn").textCont
 $("timeBtn").onclick = () => { state.sky.skip(2); };
 $("weatherBtn").onclick = () => { state.sky.cycleMode(); updateSkyButtons(); };
 $("qualityBtn").onclick = () => {
-  const order = ["low", "medium", "high"]; state.quality = order[(order.indexOf(state.quality) + 1) % 3]; state.prScale = 1;
+  state.quality = ORDER[(ORDER.indexOf(state.quality) + 1) % ORDER.length]; state.prScale = 1;
   try { localStorage.setItem("salem3d.quality", state.quality); } catch (e) { }
-  applyQuality(); updateStreaming();
+  applyQuality(); state.chars?.setQuality(); updateStreaming();
 };
 $("homeBtn").onclick = () => { const s = findSpawn(state.data.spawn.x, state.data.spawn.z); state.player.x = s.x; state.player.z = s.z; };
-$("helpBtn").onclick = () => $("help").classList.add("open");
-$("closeHelp").onclick = () => $("help").classList.remove("open");
+$("helpBtn").onclick = () => toggleHelp(true);
+$("closeHelp").onclick = () => toggleHelp(false);
 
 // Standard-mapping gamepad: left stick 8-way walk, right stick camera, LB/LT hold or L3 click to sprint, Y view.
 const padPrev = [];
@@ -331,7 +398,13 @@ function pollGamepad(dt) {
   state.player.yaw -= rx * Math.abs(rx) * 2.8 * dt;
   state.player.pitch = Math.max(-1.25, Math.min(0.9, state.player.pitch - ry * Math.abs(ry) * 1.9 * dt));
   if (edge(10)) setSprint(!state.sprint);
-  if (edge(3)) $("viewBtn").click();
+  if (edge(3)) $("viewBtn").click();                    // Y: first/third person
+  if (edge(2)) $("timeBtn").click();                    // X: +2 h
+  if (edge(5)) $("weatherBtn").click();                 // RB: weather
+  if (edge(8)) $("qualityBtn").click();                 // Back/View: quality
+  if (edge(9)) toggleHelp();                            // Start/Menu: help
+  if (edge(12)) state.camDist = Math.max(1.8, state.camDist / 1.25);   // d-pad up/down: third-person zoom
+  if (edge(13)) state.camDist = Math.min(14, state.camDist * 1.25);
   out.sprint = btn(4) || btn(6);
   return out;
 }
@@ -375,14 +448,18 @@ function frame() {
   if (mag > 0.05) { state.idle = 0; if (state.sprint) state.sprintMoved = true; }
   else if ((state.idle = (state.idle || 0) + dt) > 1.2 && state.sprint && state.sprintMoved) setSprint(false);   // sprint ends once you stop walking
   const jog = k.has("ShiftLeft") || k.has("ShiftRight") || state.sprint || pad.sprint;
+  let actualSpeed = 0, movementYaw = p.yaw;
   if (mag > 0.05) {
     if (mag > 1) { fx /= mag; fz /= mag; mag = 1; }
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw), dx = fx * c - fz * s, dz = -fx * s - fz * c, dl = Math.hypot(dx, dz) || 1;
     // Tobler's hiking function, normalised to 1 on the flat: ~0.6x at a 10% climb, ~1.1x on a gentle descent
     const grade = (heightAt(p.x + dx / dl, p.z + dz / dl) - heightAt(p.x, p.z));
     const tobler = Math.min(1.15, Math.max(0.3, Math.exp(-3.5 * Math.abs(grade + 0.05)) / Math.exp(-3.5 * 0.05)));
-    const sp = (jog ? JOG : WALK) * tobler * dt;
+    const sp = (jog ? JOG : WALK) * tobler * dt, oldX = p.x, oldZ = p.z;
     move(dx * sp, dz * sp);
+    const movedX = p.x - oldX, movedZ = p.z - oldZ;
+    actualSpeed = Math.hypot(movedX, movedZ) / Math.max(dt, 0.001);
+    if (actualSpeed > 0.06) movementYaw = Math.atan2(-movedX, -movedZ);
     state.bob += dt * (jog ? 11 : 7.5) * mag;
   }
   const bobY = Math.sin(state.bob) * (jog ? 0.045 : 0.025);
@@ -390,12 +467,14 @@ function frame() {
   state.groundY += (gTarget - state.groundY) * Math.min(1, dt * 12);
   if (Math.abs(gTarget - state.groundY) > 3) state.groundY = gTarget;            // teleports
   const gy = state.groundY;
+  state.chars?.updatePlayer(dt, actualSpeed, movementYaw);
+  state.chars?.updateNpcs(dt);
 
   const fwdX = -Math.sin(p.yaw), fwdZ = -Math.cos(p.yaw);
   if (state.third) {
     avatar.visible = true; avatar.position.set(p.x, gy + Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
     const pitch = Math.max(-1.3, Math.min(0.75, p.pitch - 0.25));          // third person: orbit from near-overhead to low
-    let dist = 4.4;
+    let dist = state.camDist;
     for (let t = 0.35; t <= 1.0001; t += 0.1625) {
       const cx = p.x - fwdX * dist * t * Math.cos(pitch), cz = p.z - fwdZ * dist * t * Math.cos(pitch);
       const cy = gy + 1.7 - Math.sin(pitch) * dist * t;
@@ -416,7 +495,7 @@ function frame() {
 
   streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
   buildOne();
-  renderer.render(scene, camera);
+  post.render(dt, 1 - (state.sky.dayK ?? 1));
 
   // adaptive resolution: drop render scale if the phone can't hold ~30 fps
   frames++; fpsTimer += dt;
@@ -430,8 +509,9 @@ function frame() {
     const ahead = heightAt(p.x + fwdX * 2, p.z + fwdZ * 2) - heightAt(p.x - fwdX * 2, p.z - fwdZ * 2);
     $("coords").textContent = heading() + " · elev " + gy.toFixed(1) + " m · grade " + Math.round(ahead / 4 * 100) + "% · " + Math.round(p.x) + " E, " + Math.round(-p.z) + " N";
     let n = 0; for (const c of state.cells.values()) n += c.count;
+    const pedestrians = state.chars?.getNpcCount() || 0;
     $("sky").textContent = state.sky.label();
-    $("statusText").textContent = n.toLocaleString() + " buildings in " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
+    $("statusText").textContent = n.toLocaleString() + " buildings · " + pedestrians + " pedestrians · " + state.cells.size + " cells · " + fpsShown + " fps" + (state.prScale < 1 ? " · res " + Math.round(state.prScale * 100) + "%" : "");
   }
 }
 
@@ -440,12 +520,25 @@ async function boot() {
   const base = document.querySelector('meta[name="salem-data"]')?.content || "../data/salem/";
   try {
     setStatus("Loading Salem map index…");
+    const pbrMaps = loadPBR(assetURL, Math.min(8, renderer.capabilities.getMaxAnisotropy())).catch(e => { console.warn("Photo PBR maps unavailable; High uses canvas textures.", e); return null; });
     state.data = await new SalemData(base).init();
     state.mats = makeMaterials(1);
     state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats, [outside.material, ...avatar.children.map(m => m.material)]);
+    const sets = await pbrMaps;
+    // Aerial ground maps (MassGIS 2025) for High/Ultra paving: brick sidewalks, paved frontage, road wear.
+    state.ground = createGroundMaps(renderer, assetURL);
+    const groundIndex = await state.ground.ready;
+    if (sets) state.pbr = createPBR({ mats: state.mats, sky: state.sky, scene, sets, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), ground: groundIndex ? state.ground : null });
+    state.chars = createCharacterSystem({
+      scene, camera, avatar, state, $, setStatus, WALK, JOG, EYE, heightAt, surfaceLift,
+      waterAt, insideBuilding, pushOut, move, assetURL, mobile: MOBILE, cellIndex, cellKey
+    });
+    await state.chars.init();
     applyQuality(); updateSkyButtons();
     Object.assign(state.player, state.data.spawn);
-    const want = wantedCells();
+    const bootR = QUALITY[state.quality].boot ?? QUALITY[state.quality].radius;     // Epic: play after 7 x 7, stream the rest
+    const pgx = cellIndex(state.player.x), pgy = cellIndex(state.player.z);
+    const want = wantedCells().filter(([cx, cy]) => Math.max(Math.abs(cx - pgx), Math.abs(cy - pgy)) <= bootR);
     let done = 0;
     $("loadMessage").textContent = "Loading " + want.length + " nearby map cells…";
     await Promise.all(want.map(async ([cx, cy]) => {

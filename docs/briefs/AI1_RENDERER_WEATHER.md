@@ -2,7 +2,7 @@
 
 **Your lane:** road surfaces and wet asphalt (lane 2 in `docs/AI_DIRECTION_2026-12-10.md`).
 **Branch:** `ai/road-surfaces`.
-**Base:** commit `9deee46` on `claude/eager-bardeen-dom8s4` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). It is also the `repo/` folder in your package.
+**Base:** `main` at commit `ed51e86` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). Branch from `main` and open your PR against `main`. It is also the `repo/` folder in your package.
 
 You wrote the V5/V6 renderer handoff. None of it is in the game yet. This lane takes the part that matters most on screen and puts it into the real files. Do not ship the stand-alone modules beside them.
 

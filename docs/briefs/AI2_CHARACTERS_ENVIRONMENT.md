@@ -2,7 +2,7 @@
 
 **Your lanes:** characters into the build (lane 1), then street trees (lane 4), in `docs/AI_DIRECTION_2026-12-10.md`.
 **Branches:** `ai/characters-integration` first; `ai/vegetation` after it is merged.
-**Base:** commit `9deee46` on `claude/eager-bardeen-dom8s4` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). It is also the `repo/` folder in your package.
+**Base:** `main` at commit `ed51e86` (public GitHub repo `pagesofthetome-art/Salem-Witch-Game`). Branch from `main` and open your PR against `main`. It is also the `repo/` folder in your package.
 
 Your V04 playable copy was this build plus `characters.js`, three loader addons, `UAL1_Core4.glb`, and edits to `main.js` (about 70 lines) and `index.html` (about 34 lines). It has not been merged. Since then, the base has gained:
 

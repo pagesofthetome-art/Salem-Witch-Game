@@ -1,0 +1,29 @@
+SALEM 3D WALK — Windows app
+
+Start
+  Double-click Salem3DWalk.exe. No install and no internet needed.
+  Keep this whole folder together: the .exe needs the files next to it.
+  If Windows SmartScreen says "Windows protected your PC", click "More info", then "Run anyway".
+  (The app is not code-signed yet, so Windows does not recognise it.)
+
+First run
+  The window opens maximised on Ultra quality. Press F (or F11) for full screen.
+  Click the view to capture the mouse; Esc frees it.
+  Press P until the quality reads "Epic (PC)" for the largest view distance and sharpest shadows.
+  The quality you pick and the game clock are remembered between runs.
+
+Keyboard and mouse
+  W A S D / arrows   walk          Shift          jog
+  mouse              look          mouse wheel    zoom (third person)
+  V   first / third person         T   skip 2 hours
+  G   weather                      P   quality
+  Home  back to downtown           F / F11  full screen
+  H or F1  help                    Ctrl+R  reload the game
+
+Controller (Xbox layout)
+  Left stick walk (LB, LT or stick click to sprint)   Right stick look
+  Y view   X +2 h   RB weather   View quality   Menu help   D-pad up/down zoom
+
+Notes
+  Building heights, roofs and colours are estimates, not surveys. Footprints, streets, trees,
+  terrain and ground photos come from public City of Salem, MassGIS and USGS data.

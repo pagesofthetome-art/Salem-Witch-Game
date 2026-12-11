@@ -1,0 +1,18 @@
+{
+  "name": "salem-3d-walk",
+  "productName": "Salem 3D Walk",
+  "version": "0.1.0",
+  "description": "Walk a 3D Salem, Massachusetts built from public GIS, lidar and aerial data (desktop app).",
+  "author": "Salem 3D Walk contributors",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "node build.mjs --stage-only && electron out/stage",
+    "build:win": "node build.mjs win32 x64",
+    "build:linux": "node build.mjs linux x64"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.7.0"
+  }
+}

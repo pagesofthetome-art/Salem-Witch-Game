@@ -21,6 +21,12 @@ Buildings are clipped by a centroid-in-city check; source values are retained wh
 - Each file holds 129 × 129 node heights at 2 m spacing: unfiltered point samples of the DEM, in centimetres, row-delta coded. It also holds a mask of hydro-flattened water nodes.
 - `terrain/index.json` records provenance, the flattened sea-surface value and the cell list.
 - Regenerate with `tools/snapshot_salem_terrain.py`. The Canvas 2D preview does not read these files.
+- **Ground adjustment (estimate):** `tools/level_terrain.py` lowers lidar humps beside paving. These are interpolated ground under removed buildings, stoops and yard terraces that rose straight off the sidewalk edge.
+  - Road and sidewalk nodes keep their measured heights, so street grades are unchanged.
+  - Within 30 m of paving, other nodes are clamped to the sidewalk top + 0.05 m, plus a 1:3 rise beyond the first metre, and no lower than a 0.35 m-per-metre fall.
+  - Ground the aerial maps (`dist/3d/assets/ground/`, MassGIS 2025) show as paved frontage is set flush with the sidewalk.
+  - Water is untouched, and no node moves more than 1.2 m.
+  - Each file's `ground_adjustment` records the parameters and `lidar_rev`, the git revision that holds the untouched lidar. Re-runs start from that revision, so the adjustment never compounds.
 
 ## Sources
 
