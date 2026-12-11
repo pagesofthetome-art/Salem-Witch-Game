@@ -136,7 +136,7 @@ export function createCharacterSystem(ctx) {
     setFallbackVisible(false);
   }
 
-  function desiredNpcCount() { return state.quality === "low" ? 10 : state.quality === "medium" ? 16 : 22; }
+  function desiredNpcCount() { return state.quality === "low" ? 10 : state.quality === "medium" ? 16 : state.quality === "epic" ? 40 : 22; }
   function loadedCellAt(x, z) { return state.cells.get(cellKey(cellIndex(x), cellIndex(z))) || null; }
   function inSquarePlaza(cell, x, z) {
     if (!cell?.extraPaved?.length) return false;

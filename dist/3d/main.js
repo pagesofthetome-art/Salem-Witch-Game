@@ -19,10 +19,14 @@ const QUALITY = {
   medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 2, aniso: 8 },
   high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 },
   // Ultra (S25-class phones, desktop): High's city plus 4x MSAA, GTAO, bloom, 4096 sun shadows (post.js).
-  ultra: { label: "Ultra", radius: 3, fine: 3, fog: [170, 700], pr: 2.5, aniso: 16 }
+  ultra: { label: "Ultra", radius: 3, fine: 3, fog: [170, 700], pr: 2.5, aniso: 16 },
+  // Epic (desktop GPU, e.g. a cloud gaming PC): 11 x 11 cells (about 2.8 km across), 2 m terrain out to 4 rings,
+  // 8x MSAA with finer AO, 8192 sun shadows over a wider area, more shadowed street lamps and more pedestrians.
+  epic: { label: "Epic (PC)", radius: 5, fine: 4, fog: [260, 1350], pr: 2.5, aniso: 16, boot: 3, inflight: 6 }
 };
-const ORDER = ["low", "medium", "high", "ultra"];
-const buildQuality = () => state.quality === "ultra" ? "high" : state.quality;   // modules treat Ultra as High
+const ORDER = ["low", "medium", "high", "ultra", "epic"];
+const POST = q => q === "ultra" || q === "epic";                                   // tiers that use post.js
+const buildQuality = () => POST(state.quality) ? "high" : state.quality;           // modules treat Ultra/Epic as High
 const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
 
 function setStatus(msg, state) { $("statusText").textContent = msg; $("statusDot").className = "dot" + (state ? " " + state : ""); }
@@ -70,7 +74,7 @@ const avatar = new THREE.Group();
 }
 
 const state = {
-  data: null, mats: null, quality: MOBILE ? "medium" : "high", third: false,
+  data: null, mats: null, quality: MOBILE ? "medium" : "ultra", third: false, camDist: 4.4,
   player: { x: 0, z: 0, yaw: 0, pitch: -0.08 }, keys: new Set(), stick: { x: 0, y: 0, id: null, ox: 0, oy: 0 },
   look: { id: null, x: 0, y: 0 }, cells: new Map(), terrain: new Map(), groundY: 0, pending: new Set(), buildQueue: [], ready: false,
   prScale: 1, fpsEma: 60, slowTime: 0, bob: 0, chars: null
@@ -96,8 +100,8 @@ function applyQuality() {
       scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     }
   }
-  post.setEnabled(state.quality === "ultra");
-  state.pbr?.setEnabled(state.quality === "high" || state.quality === "ultra");   // photo PBR twins (pbr.js)
+  post.setEnabled(POST(state.quality), state.quality === "epic");
+  state.pbr?.setEnabled(state.quality === "high" || POST(state.quality));   // photo PBR twins (pbr.js)
   if (state.pbr?.enabled && state.ground) for (const c of state.cells.values()) state.ground.bind(c.gx, c.gy);
   if (state.sky) post.setEnvironment(state.quality !== "low", state.sky.dome);
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
@@ -144,7 +148,7 @@ function updateStreaming() {
   }
   for (const [cx, cy] of want) {
     const k = cellKey(cx, cy);
-    if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= 3) continue;
+    if (state.cells.has(k) || state.pending.has(k) || state.pending.size >= (QUALITY[state.quality].inflight || 3)) continue;
     state.pending.add(k);
     state.data.loadCell(cx, cy).then(cell => { if (cell) queueCell(k, cx, cy, cell); })
       .catch(err => { console.warn("cell", k, err); setStatus("A map cell failed to load (" + k + ").", "error"); })
@@ -290,12 +294,60 @@ $("sprintBtn").addEventListener("contextmenu", e => e.preventDefault());
 let firstTouch = true;
 function placeRestStick() { if (MOBILE && state.stick.id === null) { const s = $("stick"); s.style.left = Math.max(150, innerWidth * 0.2) + "px"; s.style.top = (innerHeight - 110) + "px"; s.classList.add("rest"); } }
 placeRestStick(); addEventListener("resize", placeRestStick);
-addEventListener("keydown", e => { if (e.target.closest?.("button")) return; state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault(); });
+// Desktop: one-key shortcuts for every HUD button (V view, T +2 h, G weather, P quality, Home downtown, H/F1 help,
+// F fullscreen). Movement keys are polled in frame(); toggles fire once per press.
+const HOTKEYS = { KeyV: "viewBtn", KeyT: "timeBtn", KeyG: "weatherBtn", KeyP: "qualityBtn", Home: "homeBtn", KeyH: "helpBtn", F1: "helpBtn" };
+function toggleHelp(open = !$("help").classList.contains("open")) {
+  $("help").classList.toggle("open", open);
+  if (open && document.pointerLockElement) document.exitPointerLock();
+}
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => { });
+}
+addEventListener("keydown", e => {
+  if (e.target.closest?.("button, input")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;                           // leave browser shortcuts alone
+  if (!e.repeat) {
+    if (e.code === "Escape" && $("help").classList.contains("open")) { toggleHelp(false); return; }
+    if (e.code === "KeyH" || e.code === "F1") { e.preventDefault(); toggleHelp(); return; }
+    if (e.code === "KeyF") { toggleFullscreen(); return; }
+    if (HOTKEYS[e.code] && state.ready) { $(HOTKEYS[e.code]).click(); return; }
+  }
+  state.keys.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+});
 addEventListener("keyup", e => state.keys.delete(e.code));
 addEventListener("blur", () => state.keys.clear());
 const view = $("scene");
+// Mouse look. Desktop: click the view to capture the mouse (pointer lock: move to look, no button held), Esc releases.
+// If the browser refuses the lock (some embeds), click-and-drag still looks around.
+const MOUSE_SENS = 0.0022;                                                  // radians per mouse count while captured
+let mouseLocked = false;
+async function lockMouse() {
+  if (MOBILE || mouseLocked || !view.requestPointerLock) return;
+  try { await view.requestPointerLock({ unadjustedMovement: true }); }       // raw mouse counts where supported
+  catch (e) { try { await view.requestPointerLock(); } catch (e2) { /* drag-to-look remains */ } }
+}
+document.addEventListener("pointerlockchange", () => {
+  mouseLocked = document.pointerLockElement === view;
+  document.body.classList.toggle("locked", mouseLocked);
+  if (mouseLocked) state.look.id = null;
+});
+document.addEventListener("mousemove", e => {
+  if (!mouseLocked) return;
+  const p = state.player;
+  p.yaw -= e.movementX * MOUSE_SENS;
+  p.pitch = Math.max(-1.25, Math.min(0.9, p.pitch - e.movementY * MOUSE_SENS));
+});
+view.addEventListener("wheel", e => {                                        // third person: wheel zooms the camera
+  e.preventDefault();
+  state.camDist = Math.max(1.8, Math.min(14, state.camDist * Math.exp(e.deltaY * 0.0012)));
+}, { passive: false });
+view.addEventListener("contextmenu", e => e.preventDefault());
 view.addEventListener("pointerdown", e => {
-  view.setPointerCapture(e.pointerId);
+  if (e.pointerType === "mouse" && e.button === 0 && state.ready && !mouseLocked) lockMouse();
+  if (mouseLocked) return;
+  try { view.setPointerCapture(e.pointerId); } catch (err) { /* a pending pointer-lock request can refuse capture */ }
   if (e.pointerType === "touch" && firstTouch) { firstTouch = false; if (wantLandscape) goLandscape(); }
   if (e.pointerType === "touch" && e.clientX < innerWidth * 0.5 && state.stick.id === null) {
     Object.assign(state.stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
@@ -331,8 +383,8 @@ $("qualityBtn").onclick = () => {
   applyQuality(); state.chars?.setQuality(); updateStreaming();
 };
 $("homeBtn").onclick = () => { const s = findSpawn(state.data.spawn.x, state.data.spawn.z); state.player.x = s.x; state.player.z = s.z; };
-$("helpBtn").onclick = () => $("help").classList.add("open");
-$("closeHelp").onclick = () => $("help").classList.remove("open");
+$("helpBtn").onclick = () => toggleHelp(true);
+$("closeHelp").onclick = () => toggleHelp(false);
 
 // Standard-mapping gamepad: left stick 8-way walk, right stick camera, LB/LT hold or L3 click to sprint, Y view.
 const padPrev = [];
@@ -346,7 +398,13 @@ function pollGamepad(dt) {
   state.player.yaw -= rx * Math.abs(rx) * 2.8 * dt;
   state.player.pitch = Math.max(-1.25, Math.min(0.9, state.player.pitch - ry * Math.abs(ry) * 1.9 * dt));
   if (edge(10)) setSprint(!state.sprint);
-  if (edge(3)) $("viewBtn").click();
+  if (edge(3)) $("viewBtn").click();                    // Y: first/third person
+  if (edge(2)) $("timeBtn").click();                    // X: +2 h
+  if (edge(5)) $("weatherBtn").click();                 // RB: weather
+  if (edge(8)) $("qualityBtn").click();                 // Back/View: quality
+  if (edge(9)) toggleHelp();                            // Start/Menu: help
+  if (edge(12)) state.camDist = Math.max(1.8, state.camDist / 1.25);   // d-pad up/down: third-person zoom
+  if (edge(13)) state.camDist = Math.min(14, state.camDist * 1.25);
   out.sprint = btn(4) || btn(6);
   return out;
 }
@@ -416,7 +474,7 @@ function frame() {
   if (state.third) {
     avatar.visible = true; avatar.position.set(p.x, gy + Math.abs(bobY), p.z); avatar.rotation.y = p.yaw;
     const pitch = Math.max(-1.3, Math.min(0.75, p.pitch - 0.25));          // third person: orbit from near-overhead to low
-    let dist = 4.4;
+    let dist = state.camDist;
     for (let t = 0.35; t <= 1.0001; t += 0.1625) {
       const cx = p.x - fwdX * dist * t * Math.cos(pitch), cz = p.z - fwdZ * dist * t * Math.cos(pitch);
       const cy = gy + 1.7 - Math.sin(pitch) * dist * t;
@@ -478,7 +536,9 @@ async function boot() {
     await state.chars.init();
     applyQuality(); updateSkyButtons();
     Object.assign(state.player, state.data.spawn);
-    const want = wantedCells();
+    const bootR = QUALITY[state.quality].boot ?? QUALITY[state.quality].radius;     // Epic: play after 7 x 7, stream the rest
+    const pgx = cellIndex(state.player.x), pgy = cellIndex(state.player.z);
+    const want = wantedCells().filter(([cx, cy]) => Math.max(Math.abs(cx - pgx), Math.abs(cy - pgy)) <= bootR);
     let done = 0;
     $("loadMessage").textContent = "Loading " + want.length + " nearby map cells…";
     await Promise.all(want.map(async ([cx, cy]) => {

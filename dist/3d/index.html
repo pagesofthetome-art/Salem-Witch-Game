@@ -37,7 +37,7 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
 #stick i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(236,228,212,.35)}
 #sprintBtn{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;padding:0;display:none;font-weight:600;letter-spacing:.02em;border:2px solid rgba(236,228,212,.45);background:rgba(18,24,33,.6);touch-action:none}
 #sprintBtn.on{background:rgba(201,162,94,.85);color:#121821;border-color:#f0d9a8}
-.touch #sprintBtn{display:block}
+.touch #sprintBtn{display:block}.touch .hint{display:none}
 .touch .status{left:50%;transform:translateX(-50%)}
 #rotate{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#101824;padding:24px;z-index:5}
 #rotate.open{display:grid}#rotate h2{font:500 26px/1.15 Georgia,serif;margin:14px 0 8px}#rotate p{color:var(--muted);margin:0 0 18px}
@@ -49,6 +49,7 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
 #loading h1{font:500 clamp(28px,6vw,44px)/1.05 Georgia,serif;margin:0 0 10px;text-wrap:balance}
 #loading p{color:var(--muted);margin:0 0 16px;max-width:46ch}
 .track{height:6px;border-radius:3px;background:#2a3240;overflow:hidden;max-width:320px}#bar{height:100%;width:0;background:var(--brass);transition:width .2s}
+.hint .held,.locked .hint .free{display:none}.locked .hint .held{display:inline}.locked #scene{cursor:none}
 #help{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,10,14,.6);padding:16px}
 #help.open{display:grid}
 .card{background:#151b25;border:1px solid rgba(201,162,94,.5);border-radius:10px;max-width:560px;max-height:86vh;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
@@ -71,7 +72,7 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
   <button id="helpBtn" type="button" aria-label="Help">?</button>
 </div>
 <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Starting…</span></div>
-<div class="hint">WASD to walk · Shift to jog · drag to look</div>
+<div class="hint"><span class="free">Click the view to look around · WASD walk · Shift jog · H help</span><span class="held">Mouse captured · Esc frees it · V view · T +2 h · G weather · P quality</span></div>
 <div id="stick"><i></i><div id="knob"></div></div>
 <button id="sprintBtn" type="button" aria-pressed="false" aria-label="Sprint">Sprint</button>
 <div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rotateTitle"><div>
@@ -86,8 +87,9 @@ button:hover{border-color:var(--brass)}button:focus-visible{outline:2px solid va
   <h2 id="helpTitle">Salem 3D renderer (preview)</h2>
   <p>This is a WebGL renderer for the Salem map. It reads the same bundled GIS cells as the Canvas 2D preview.</p>
   <ul>
+    <li><b>PC (keyboard and mouse):</b> click the view once to capture the mouse, then move it to look around; <b>Esc</b> frees it. WASD or arrows walk, Shift jogs, Q/E turn. <b>V</b> first/third person, mouse wheel zooms the third-person camera, <b>T</b> +2 h, <b>G</b> weather, <b>P</b> quality, <b>Home</b> back downtown, <b>F</b> fullscreen, <b>H</b> or F1 this help. <b>Controller</b> (Xbox/PlayStation, standard mapping): left stick walks (8-way), right stick looks, hold LB/LT or click the left stick to sprint, Y view, X +2 h, RB weather, View/Back quality, Menu/Start help, d-pad up/down zooms.</li>
     <li><b>Walk:</b> WASD or arrow keys, Shift to jog (1.35 m/s walking, 2.7 m/s jogging). Sprint (gamepad: hold LB or LT, or click the left stick) at 2.7 m/s. <b>On a phone</b> the game runs in landscape. Put your left thumb anywhere on the left half for an 8-way stick. Drag anywhere on the right half to swing the camera all the way around and up or down. Tap <b>Sprint</b> (bottom left) to sprint until you stop, or hold it to sprint only while held. <b>Bluetooth gamepad:</b> left stick walks (8-way), right stick turns the camera, Y switches first/third person.</li>
-    <li><b>Quality:</b> Low is the minimum: Direct3D 8.1-era graphics (textured, vertex-lit, fogged, no shadows) with one ring of 256 m cells. Medium draws farther and sharper. High adds photo-textured materials (CC0 brick, clapboard, slate, asphalt, concrete, granite, grass), sun shadows and sky reflections. Ultra adds anti-aliasing, ambient occlusion and bloom on lamps and lit windows; it is meant for a phone like the Galaxy S25 or a desktop GPU. If the frame rate drops below about 30 fps, the resolution goes down automatically.</li>
+    <li><b>Quality:</b> Low is the minimum: Direct3D 8.1-era graphics (textured, vertex-lit, fogged, no shadows) with one ring of 256 m cells. Medium draws farther and sharper. High adds photo-textured materials (CC0 brick, clapboard, slate, asphalt, concrete, granite, grass), sun shadows and sky reflections. Ultra adds anti-aliasing, ambient occlusion and bloom on lamps and lit windows; it is meant for a phone like the Galaxy S25 or a desktop GPU. <b>Epic (PC)</b> is for a desktop graphics card: the city out to about 1.4 km in every direction (121 cells, streamed in after the first 49), finer terrain farther out, 8x anti-aliasing, sharper sun shadows over a wider area, more street lamps casting shadows and more pedestrians. Resolution is never lowered automatically; pick a lower level if a device struggles.</li>
     <li><b>Time and weather:</b> The clock starts at the real time in Salem and runs 24 times faster, one day per real hour. It keeps running while the page is closed. The sun and moon follow their real paths for Salem, with moon phases. Weather changes on its own: fronts arrive every few game hours, with odds from Salem’s monthly climate. Expect sea fog in spring, thunderstorms in summer, and snow and nor’easters in winter. Snow builds up and melts, and streets stay wet after rain. Street lamps light up after dark. <b>+2 h</b> skips ahead. <b>Weather</b> switches instantly between Auto, Clear, Cloudy, Fog, Rain, Snow and Storm.</li>
     <li><b>Lighting:</b> On Medium and High, the sun and moon cast moving shadows from buildings, trees and lamp posts, and the sky has drifting, sun-lit clouds and lightning. Low keeps a flat sky and no shadows so phones stay smooth.</li>
     <li><b>Terrain:</b> Ground heights come from USGS 3DEP bare-earth lidar (1 m source, 2021 survey), sampled every 2 m near you and every 4 m farther away and on Low. The coast, rivers and ponds follow the lidar’s flattened water surfaces, which reflect the tide on the survey day. Bridges are not in bare-earth data.</li><li><b>Data:</b> Building footprints, street lines and widths, sidewalks, street trees, parks and the city boundary come from public City of Salem and MassGIS layers. Building heights, roof shapes, colours and windows are estimates, not surveys. Buildings sit on the lidar ground, with taller walls on the downhill side.</li>

@@ -19,7 +19,7 @@ const ENV_EVERY = 1.5;            // seconds between sky environment refreshes
 const ENV_INTENSITY = 0.2;
 
 export function createPost(renderer, scene, camera) {
-  let composer = null, target = null, ao = null, bloom = null, enabled = false;
+  let composer = null, target = null, ao = null, bloom = null, enabled = false, epic = false;
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envRT = null, envScene = null, envTimer = 0, envOn = false;
 
@@ -27,16 +27,17 @@ export function createPost(renderer, scene, camera) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const depthTexture = new THREE.DepthTexture(size.x, size.y);
     depthTexture.type = THREE.UnsignedIntType;
-    target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4, depthTexture, depthBuffer: true });
+    target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: epic ? 8 : 4, depthTexture, depthBuffer: true });
     composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
     ao = new GTAOPass(scene, camera, size.x, size.y, { depthTexture });
-    ao.updateGtaoMaterial({ radius: 2.4, distanceExponent: 1.6, thickness: 2.5, scale: 1.0, samples: 12, distanceFallOff: 0.8, screenSpaceRadius: false });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    ao.updateGtaoMaterial({ radius: 2.4, distanceExponent: 1.6, thickness: 2.5, scale: 1.0, samples: epic ? 16 : 12, distanceFallOff: 0.8, screenSpaceRadius: false });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: epic ? 16 : 12 });
     ao.blendIntensity = 1.0;
-    // Half-resolution AO: the composer sizes passes to the drawing buffer; halve only this one.
-    const setAoSize = ao.setSize.bind(ao);
-    ao.setSize = (w, h) => setAoSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
+    // Half-resolution AO on Ultra (the composer sizes passes to the drawing buffer; halve only this one).
+    // Epic (desktop GPU) keeps AO at full resolution for crisper contact shadows.
+    const setAoSize = ao.setSize.bind(ao), aoShift = epic ? 0 : 1;
+    ao.setSize = (w, h) => setAoSize(Math.max(1, w >> aoShift), Math.max(1, h >> aoShift));
     composer.addPass(ao);
     bloom = new UnrealBloomPass(new THREE.Vector2(size.x >> 1, size.y >> 1), 0.35, 0.55, 0.92);
     composer.addPass(bloom);
@@ -54,10 +55,12 @@ export function createPost(renderer, scene, camera) {
 
   return {
     get enabled() { return enabled; },
-    setEnabled(on) {
-      if (on === enabled) return;
-      enabled = on;
-      if (on) build(); else dispose();
+    // epic: 8x MSAA and full-resolution, 16-sample AO (Epic tier); otherwise the Ultra settings.
+    setEnabled(on, wantEpic = false) {
+      if (on === enabled && (!on || wantEpic === epic)) return;
+      if (enabled) dispose();
+      enabled = on; epic = wantEpic;
+      if (on) build();
     },
     // Sky environment for PBR materials. `dome` is the sky's dome mesh (radius 10, view-direction shader).
     setEnvironment(on, dome) {
