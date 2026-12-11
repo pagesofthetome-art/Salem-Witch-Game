@@ -26,6 +26,16 @@ NUM = {"year_built": (1600, 2030), "stories": (0.5, 30), "height_m": (2, 120), "
 STR = {"struct_id", "address", "style", "form", "parcel_id", "historic_name", "mhc_id"}
 PROV = re.compile(r"^(measured|recorded|estimated):[a-z0-9_.\-]+$")
 FIELDS = set(NUM) | STR | {"roof", "wall", "use", "roof_hex", "front_edge", "party_edges", "prov"}
+MULTI_FORMS = {"two_family", "three_family", "triple_decker", "multi_family", "condo", "apartment_low", "apartment_high"}
+LANDMARKS = {"8112": "Seven Gables", "7021": "Corwin House", "3502": "Custom House", "5150": "Hamilton Hall", "11359": "Derby Wharf Light"}
+
+def _shared_share(ring, e, others):
+    """Share of 0.5 m samples along edge e that lie within 0.5 m of another footprint's boundary."""
+    a, b = ring[e], ring[(e + 1) % len(ring)]; L = math.dist(a, b); n = max(4, int(L / 0.5)); hit = 0
+    for k in range(n + 1):
+        p = (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)
+        if any(_dseg(p, r[j], r[(j + 1) % len(r)]) <= 0.5 for r in others for j in range(len(r))): hit += 1
+    return hit / (n + 1), L
 
 def _norm_street(s):
     s = " " + s.upper() + " "
@@ -75,6 +85,16 @@ def main(d):
     err = []; warn = []; names = collections.Counter(); seen = set(); n = 0; small = []; fronts = []
     cells = {os.path.basename(f)[:-5]: f for f in glob.glob(os.path.join(ROOT, "dist/data/salem/cells/*.json"))}
     files = sorted(f for f in glob.glob(os.path.join(d, "CELL_*.json")))
+    allrings, rgrid = {}, collections.defaultdict(set)
+    for f in cells.values():
+        for ft in json.load(open(f))["features"]:
+            if ft.get("kind") != "building": continue
+            r = ft["geometry"]["coordinates"][0][:-1]; allrings[str(ft["source_id"])] = r
+            for p in r: rgrid[(int(p[0] // 30), int(p[1] // 30))].add(str(ft["source_id"]))
+    idx = os.path.join(d, "index.json"); known = None
+    if os.path.exists(idx):
+        known = set((json.load(open(idx)).get("sources") or {}).keys())
+    landmarks_seen = {}
     if not files: err.append(f"no CELL_*.json files in {d}")
     for f in files:
         cid = os.path.basename(f)[:-5]; a = json.load(open(f))
@@ -109,6 +129,20 @@ def main(d):
                 dd = abs((brg - b["front_facing_deg"] + 180) % 360 - 180)
                 if dd > 25: err.append(f"{at}: front_facing_deg {b['front_facing_deg']} is {dd:.0f} deg off front_edge's outward normal {brg:.0f}")
             if b.get("front_edge") in b.get("party_edges", []): err.append(f"{at}: front_edge is also a party edge")
+            if b.get("use") == "residential_single" and b.get("form") in MULTI_FORMS:
+                err.append(f"{at}: use residential_single contradicts form {b['form']} (multi-unit forms are residential_multi)")
+            if sid in LANDMARKS: landmarks_seen[sid] = b
+            pe = [e for e in b.get("party_edges", []) if isinstance(e, int) and 0 <= e < len(ring)]
+            if pe and not str(b.get("prov", {}).get("party_edges", "")).startswith("measured:3dep_lidar"):
+                near = set()
+                for p in ring:
+                    for gx in (-1, 0, 1):
+                        for gy in (-1, 0, 1): near |= rgrid.get((int(p[0] // 30) + gx, int(p[1] // 30) + gy), set())
+                near.discard(sid); others = [allrings[o] for o in near]
+                for e in pe:
+                    share, L = _shared_share(ring, e, others)
+                    if share < 0.6 or share * L < 2:
+                        err.append(f"{at}: party edge {e} is not shared (only {share:.0%} of it within 0.5 m of a neighbour); confirm it with lidar (no ground returns in the gap) and label prov measured:3dep_lidar, or drop it")
             prov = b.get("prov", {})
             for k in b:
                 if k in ("prov", "struct_id", "parcel_id", "mhc_id"): continue
@@ -116,9 +150,12 @@ def main(d):
             for k, v in prov.items():
                 if k not in b: err.append(f"{at}: prov for absent field {k}")
                 elif not PROV.match(str(v)): err.append(f"{at}: prov {k}={v!r} must be measured|recorded|estimated:<source>")
+                elif known is not None and str(v).split(":", 1)[1] not in known: err.append(f"{at}: prov source {str(v).split(':', 1)[1]!r} is not described in index.json sources")
             if b.get("historic_name"): names[(b["historic_name"], b.get("mhc_id"))] += 1
             area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
             if area < 40 and b.get("stories", 0) >= 2: small.append(at)
+            if b.get("use") == "outbuilding" and area >= 60:
+                err.append(f"{at}: use outbuilding on a {area:.0f} m2 footprint (outbuilding is for secondary structures under 60 m2)")
             if isinstance(b.get("front_edge"), int) and 0 <= b["front_edge"] < len(ring): fronts.append((cid, ring, b))
     if len(small) > 25:
         err.append(f"{len(small)} footprints under 40 m2 carry stories >= 2 (parcel values copied onto garages/sheds?), e.g. {small[:3]}")
@@ -126,12 +163,19 @@ def main(d):
         ok, tot = front_agreement(fronts, cells)
         print(f"front_edge faces the address street (or nearest road) within 3 m: {ok}/{tot} = {ok / max(tot, 1):.1%}")
         if tot and ok / tot < 0.85: err.append(f"front_edge agreement {ok / tot:.1%} is below 85%; pick the edge nearest the address street in our road lines")
+    if files:
+        for sid, nm in LANDMARKS.items():
+            b = landmarks_seen.get(sid)
+            if b is None: err.append(f"landmark {nm} ({sid}) missing")
+            else:
+                for k in ("height_m", "eave_m", "year_built", "wall", "roof_hex"):
+                    if k not in b and not (k == "eave_m" and sid == "11359"): err.append(f"landmark {nm} ({sid}) has no {k}")
     for (nm, mid), c in names.items():
         if c > 1: err.append(f"historic_name {nm!r} (mhc_id {mid}) on {c} buildings: one structure per record")
     print(f"{len(files)} files, {n} buildings, {len(err)} errors")
     kinds = collections.Counter(re.sub(r"'[^']*'|[\d.]+", "#", e.split(": ", 1)[-1])[:60] for e in err)
     for k, c in kinds.most_common(): print(f"  {c:6d} x {k}")
-    for e in sorted(err, key=lambda e: not e[:1].isdigit() and not e.startswith("front_edge agreement"))[:200]: print("ERROR", e)
+    for e in sorted(err, key=lambda e: not e[:1].isdigit() and not e.startswith(("front_edge agreement", "landmark")))[:200]: print("ERROR", e)
     return 1 if err else 0
 
 if __name__ == "__main__":
