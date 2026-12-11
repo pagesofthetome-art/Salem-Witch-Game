@@ -34,7 +34,7 @@ try{
   if(process.env.SALEM_CDP_URL){
     browser=await chromium.connectOverCDP(process.env.SALEM_CDP_URL);
     const context=browser.contexts()[0]||await browser.newContext({viewport:{width:1920,height:1080}});
-    page=await context.newPage();
+    page=context.pages().find(candidate=>candidate.url()!=="about:blank")||context.pages()[0]||await context.newPage();
   }else{
     if(!process.env.SALEM_BASE_URL)server=await startStaticServer();
     const launch={headless:process.env.SALEM_HEADLESS!=="0",args:["--enable-webgl","--ignore-gpu-blocklist","--disable-dev-shm-usage"]};
@@ -43,9 +43,9 @@ try{
     const context=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1});page=await context.newPage();
   }
   page.on("pageerror",error=>result.errors.push({stage:"page",message:String(error)}));
-  const baseURL=process.env.SALEM_BASE_URL||`http://127.0.0.1:${port}/3d/index.html`;
+  const baseURL=process.env.SALEM_BASE_URL||(process.env.SALEM_CDP_URL?page.url():`http://127.0.0.1:${port}/3d/index.html`);
   result.baseURL=baseURL;
-  await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:90000});
+  if(!process.env.SALEM_CDP_URL||process.env.SALEM_BASE_URL)await page.goto(baseURL,{waitUntil:"domcontentloaded",timeout:90000});
   await page.waitForTimeout(1500);
   const hasBridge=await page.evaluate(()=>!!window.__salemTreeCapture);
   if(!hasBridge){

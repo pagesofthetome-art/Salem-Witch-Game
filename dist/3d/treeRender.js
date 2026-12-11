@@ -549,6 +549,7 @@ export class TreeRenderer {
     const camera=this.lastCamera;
     this.tier=normalizedTier(tier);this.config=TREE_TIERS[this.tier];this._setCoverageMode();
     this._setWorkerCacheLimit();
+    for(const rec of this.records.values())rec.transition=null;
     this.lastCamera=null;if(camera)this._selectLods(camera,true);this.dirty=true;this._rebuildBatches();return this.tier;
   }
 
