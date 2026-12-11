@@ -1,0 +1,17 @@
+asset_id,category,file,triangles_estimate,dimensions_m,design_note,format
+SAL_Meetinghouse,Architecture,SAL_Meetinghouse.glb,542,9.4 x 7.62 x 7.55,Modular Salem meetinghouse with bell cupola and repaired timber frame.,GLB
+SAL_Tavern_GeneralStore,Architecture,SAL_Tavern_GeneralStore.glb,258,8.08 x 6.4 x 4.8,"Clapboard tavern/store with porch, hanging sign, and cellar bulkhead.",GLB
+SAL_Cemetery_Gate,Cemetery,SAL_Cemetery_Gate.glb,216,11.7 x 2.08 x 2.59,"Open iron cemetery gate, stone posts, and low wall returns.",GLB
+SAL_GraveMarker_Cracked,Cemetery,SAL_GraveMarker_Cracked.glb,56,0.95 x 0.65 x 1.77,Cracked rounded grave marker on a fieldstone base.,GLB
+SAL_GraveMarker_Leaning,Cemetery,SAL_GraveMarker_Leaning.glb,44,0.9 x 0.65 x 1.67,Leaning stone marker with an uneven top.,GLB
+SAL_GraveMarker_Tablet,Cemetery,SAL_GraveMarker_Tablet.glb,48,0.82 x 0.6 x 1.43,Plain weathered tablet marker with worn inscription strokes.,GLB
+SAL_Stocks_Frame,Town_Prop,SAL_Stocks_Frame.glb,168,3.2 x 0.32 x 2.2,Wooden stocks frame and blank notice context.,GLB
+SAL_OilLantern_SicklyFlame,Interactive_Prop,SAL_OilLantern_SicklyFlame.glb,188,0.62 x 0.72 x 1.9,Compact iron lantern with emissive sickly flame.,GLB
+SAL_HandPump_Trough,Interactive_Prop,SAL_HandPump_Trough.glb,176,1.88 x 2.05 x 2.12,Iron hand pump on stone footing with wooden trough.,GLB
+SAL_HerbDryingRack,Interior_Prop,SAL_HerbDryingRack.glb,304,2.7 x 0.2 x 2.27,Timber drying rack with hanging herb bundles.,GLB
+SAL_ApothecaryCabinet,Interior_Prop,SAL_ApothecaryCabinet.glb,468,2.34 x 0.88 x 2.7,"Shallow cabinet with shelves, jars, and one drawer.",GLB
+SAL_CourtLedger_Sealed,Evidence_Prop,SAL_CourtLedger_Sealed.glb,80,1.3 x 0.62 x 1.65,Cloth-bound evidence ledger with loose page and wax seal.,GLB
+SAL_DeadAppleTree,Vegetation,SAL_DeadAppleTree.glb,272,4.36 x 1.04 x 6.63,Bare orchard tree with three dull apples and surface roots.,GLB
+SAL_RootStoneShrine,Supernatural,SAL_RootStoneShrine.glb,212,3.18 x 1.41 x 1.9,"Three standing stones, root arch, offering bowl, and candles.",GLB
+SAL_FieldstoneWallSegment,Environment_Module,SAL_FieldstoneWallSegment.glb,340,5.66 x 0.79 x 1.32,Short mossed boundary-wall segment with irregular stones.,GLB
+SAL_MarshBoardwalkSegment,Environment_Module,SAL_MarshBoardwalkSegment.glb,168,2.0 x 0.8 x 4.0,Warped plank path segment with a missing board.,GLB
