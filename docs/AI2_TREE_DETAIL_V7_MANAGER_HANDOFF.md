@@ -10,12 +10,24 @@ The earlier standalone Blender sheet is not art-quality evidence. It was poorly 
 
 **Prepared:** 2026-12-11  
 **Contributor lane:** AI 2 — trees and natural-material assets  
-**Current task:** Salem tree-detail rebuild, V7  
-**Branch:** `ai/trees-v7`  
-**Pull request:** [#21 — Trees V7: compact detail prototypes and foliage atlases](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21)  
+**Current task:** Salem tree runtime renderer, V8 draft  
+**Branch:** `ai/trees-v8`, stacked on `ai/trees-v7` while PR #21 remains open  
+**Pull request:** V7 prototype review [#21](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21); V8 runtime PR to be opened after this handoff commit  
 **Base branch:** `claude/eager-bardeen-dom8s4`  
 **Base commit:** `6724f3deef4c593eefb547c8984ef1295a69ffab`  
-**Current branch head:** `9a5665e8ef477b0b887d432182f0510710c7ed2d`
+**V7 review-fix commit:** `85f61924ae5134efe5629f2e3ea914848fff4dc9`
+
+## Current AI2 status after the T8 work order
+
+The work order has been read and applied. The Windows Electron build on the owner's Shadow PC is the desktop Ultra/Epic visual and performance reference. AI2 owns the standalone `treeRender.js`, prototype/worker layer, capture spots, and Playwright instrumentation. The maintainer still owns `main.js`, `meshes.js`, `sky.js`, the cell/camera/tier hook, and Shadow PC captures. None of those maintainer-owned files have been edited.
+
+V8 draft adds `dist/3d/treeRender.js`, `dist/3d/tree-worker.js`, the runtime shader/attribute extension in `tree-detail-v7.js`, capture spots, and a Playwright harness. It includes instanced prototype/LOD buckets; ±10% LOD hysteresis; 0.5-second dither transitions; shader billboarding and 8-view selection; per-instance leaf-out/autumn/drop curves from `sky.cal.doy`; three weighted wind responses from `sky.cur.wind`/`windDir`; separate far winter branch silhouettes; tier-specific byte/entry/worker-cache limits; and live `TreeRenderer.stats()` counters.
+
+The exhaustive geometry command now checks 45 GIS profile labels × 15 variants × 4 levels = 2,700 requests. Latest result: 660 shared keys, all 45 labels resolved, max Hero/Near/Mid/Far prototypes 74,444 / 14,226 / 1,794 / 2 triangles, near minimum foliage share 62.8%, mid 72.4% and 432 cards minimum. Total all-key CPU typed geometry was 909,508,404 bytes; the 96-entry sample cache peaked at 149,259,720 bytes. This is catalogue geometry accounting, not a loaded-scene or GPU measurement.
+
+No in-game V8 render or performance evidence exists yet. The previous isolated preview is explicitly rejected as proof. The Playwright harness expects a maintainer-owned `window.__salemTreeCapture` bridge and writes screenshots plus `renderer.info.render` and `TreeRenderer.stats()` counters. Actual integrated shader validation, frame pacing, GPU/heap budgets, seasonal visual review, LOD-pop walk, and Shadow PC screenshots remain acceptance gates.
+
+The detailed implementation status, integration snippet, capture locations, measurements, limitations, and next checks are in `docs/AI2_TREE_RENDERER_V8_HANDOFF.md`.
 
 ## Incoming manager request
 

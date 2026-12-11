@@ -9,8 +9,13 @@ import {
   clearTreePrototypeCacheV7
 } from "../tree-detail-v7.js";
 
-const levels = ["near", "mid", "far"];
-const maxima = Object.fromEntries(levels.map(level => [level, { triangles: 0, species: null, architecture: null, variant: null, bytes: 0 }]));
+const levels = ["hero", "near", "mid", "far"];
+const ceilings = { hero: 150000, near: 15000, mid: 2000, far: 200 };
+const maxima = Object.fromEntries(levels.map(level => [level, { triangles: 0, branchTriangles: 0, foliageTriangles: 0, species: null, architecture: null, variant: null, bytes: 0 }]));
+const qualityMinima = Object.fromEntries(["near", "mid"].map(level => [level, {
+  foliageShare: { value: 1, species: null, architecture: null, variant: null },
+  leafCards: { value: Infinity, species: null, architecture: null, variant: null }
+}]));
 const unique = new Map();
 const cacheLimit = 96;
 let requests = 0, peakCacheEntries = 0, peakCacheBytes = 0;
@@ -18,8 +23,11 @@ setTreePrototypeCacheLimitV7(cacheLimit);
 
 function geometryBytes(geometry) {
   let bytes = 0;
+  const vertexCount=geometry.attributes.position?.count;
+  if(!Number.isInteger(vertexCount))throw new Error("prototype has no valid position attribute");
   for (const attribute of Object.values(geometry.attributes)) {
     if (!ArrayBuffer.isView(attribute.array)) throw new Error("non-typed vertex data");
+    if(attribute.count!==vertexCount)throw new Error(`attribute ${attribute.name||"?"} has ${attribute.count} values for ${vertexCount} vertices`);
     bytes += attribute.array.byteLength;
   }
   if (geometry.index) {
@@ -46,7 +54,13 @@ for (const profile of TREE_SPECIES_CATALOG_V7) {
       if (!unique.has(key)) unique.set(key, { bytes, triangles: prototype.triangleCount, architecture: profile.architecture, leafFamily: profile.leafFamily });
       const current = maxima[level];
       if (prototype.triangleCount > current.triangles) {
-        maxima[level] = { triangles: prototype.triangleCount, species: profile.key, architecture: profile.architecture, variant, bytes };
+        maxima[level] = { triangles: prototype.triangleCount, branchTriangles: prototype.branchTriangles, foliageTriangles: prototype.foliageTriangles, species: profile.key, architecture: profile.architecture, variant, bytes };
+      }
+      if (level === "near" || level === "mid") {
+        const foliageShare = prototype.triangleCount ? prototype.foliageTriangles / prototype.triangleCount : 0;
+        const leafCards = prototype.foliageTriangles / 2;
+        if (foliageShare < qualityMinima[level].foliageShare.value) qualityMinima[level].foliageShare = { value: foliageShare, species: profile.key, architecture: profile.architecture, variant };
+        if (leafCards < qualityMinima[level].leafCards.value) qualityMinima[level].leafCards = { value: leafCards, species: profile.key, architecture: profile.architecture, variant };
       }
       const stats = treePrototypeCacheStatsV7();
       peakCacheEntries = Math.max(peakCacheEntries, stats.entries);
@@ -74,7 +88,8 @@ const report = {
   resolvedSpecies,
   lodThresholds,
   maxima,
-  targetsPass: maxima.near.triangles <= 15000 && maxima.mid.triangles <= 2000 && maxima.far.triangles <= 200
+  qualityMinima,
+  targetsPass: maxima.hero.triangles <= ceilings.hero && maxima.near.triangles <= ceilings.near && maxima.mid.triangles <= ceilings.mid && maxima.far.triangles <= ceilings.far && qualityMinima.near.foliageShare.value >= 0.60 && qualityMinima.mid.foliageShare.value >= 0.60 && qualityMinima.mid.leafCards.value >= 400
 };
 console.log(JSON.stringify(report, null, 2));
 clearTreePrototypeCacheV7();

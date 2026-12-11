@@ -1,6 +1,8 @@
 // Reusable detail assets for Salem's streamed tree renderer. This module defines the
 // shared geometry contract; the scene owner batches the returned prototypes by LOD.
-import * as THREE from "three";
+// Match dist/3d/index.html's import-map target. A relative URL also lets the
+// module worker resolve Three.js without relying on a document import map.
+import * as THREE from "./vendor/three.module.min.js";
 import { assetURL } from "./assets.js";
 
 export const TREE_SPECIES_CATALOG_V7 = [{"key":"norway-maple","commonName":"Norway maple","botanicalName":"Acer platanoides","architecture":"broad","leafForm":"palmate"},{"key":"callery-pear","commonName":"Callery pear","botanicalName":"Pyrus calleryana","architecture":"oval","leafForm":"oval"},{"key":"pear-unspecified","commonName":"Pear (species unspecified)","botanicalName":null,"architecture":"oval","leafForm":"oval"},{"key":"hedge-maple","commonName":"Hedge maple","botanicalName":"Acer campestre","architecture":"round","leafForm":"palmate"},{"key":"honey-locust","commonName":"Honey locust","botanicalName":"Gleditsia triacanthos","architecture":"open","leafForm":"compound"},{"key":"shademaster-locust","commonName":"Shademaster honey locust cultivar","botanicalName":"Gleditsia triacanthos 'Shademaster'","architecture":"open","leafForm":"compound"},{"key":"japanese-tree-lilac","commonName":"Japanese tree lilac","botanicalName":"Syringa reticulata","architecture":"round","leafForm":"oval"},{"key":"red-maple","commonName":"Red maple","botanicalName":"Acer rubrum","architecture":"broad","leafForm":"palmate"},{"key":"red-maple-armstrong","commonName":"Armstrong columnar red maple","botanicalName":"Acer rubrum 'Armstrong' (GIS label interpretation)","architecture":"columnar","leafForm":"palmate"},{"key":"littleleaf-linden","commonName":"Little-leaf linden and named cultivars","botanicalName":"Tilia cordata","architecture":"vase","leafForm":"heart"},{"key":"linden-unspecified","commonName":"Linden (species unspecified)","botanicalName":"Tilia sp. (unresolved)","architecture":"vase","leafForm":"heart"},{"key":"ash-unspecified","commonName":"Ash (species unspecified)","botanicalName":"Fraxinus sp. (unresolved)","architecture":"vase","leafForm":"compound"},{"key":"green-ash","commonName":"Green ash","botanicalName":"Fraxinus pennsylvanica","architecture":"vase","leafForm":"compound"},{"key":"black-ash","commonName":"Black ash","botanicalName":"Fraxinus nigra","architecture":"vase","leafForm":"compound"},{"key":"sugar-maple","commonName":"Sugar maple","botanicalName":"Acer saccharum","architecture":"broad","leafForm":"palmate"},{"key":"london-plane","commonName":"London planetree","botanicalName":"Platanus × acerifolia","architecture":"broad","leafForm":"lobed"},{"key":"zelkova","commonName":"Japanese zelkova","botanicalName":"Zelkova serrata","architecture":"vase","leafForm":"oval"},{"key":"red-oak","commonName":"Red oak","botanicalName":"Quercus rubra","architecture":"broad","leafForm":"lobed"},{"key":"pin-oak","commonName":"Pin oak","botanicalName":"Quercus palustris","architecture":"tiered","leafForm":"lobed"},{"key":"oak-unspecified","commonName":"Oak (species unspecified)","botanicalName":"Quercus sp. (unresolved)","architecture":"broad","leafForm":"lobed"},{"key":"silver-maple","commonName":"Silver maple","botanicalName":"Acer saccharinum","architecture":"open","leafForm":"palmate"},{"key":"cherry-unspecified","commonName":"Cherry (species unspecified)","botanicalName":"Prunus sp. (unresolved)","architecture":"round","leafForm":"oval"},{"key":"kwanzan-cherry","commonName":"Kwanzan cherry","botanicalName":"Prunus serrulata 'Kwanzan'","architecture":"round","leafForm":"oval"},{"key":"american-elm","commonName":"American elm (incl. Accolade label)","botanicalName":"Ulmus americana","architecture":"vase","leafForm":"oval"},{"key":"elm-unspecified","commonName":"Elm (species unspecified)","botanicalName":"Ulmus sp. (unresolved)","architecture":"vase","leafForm":"oval"},{"key":"maple-unspecified","commonName":"Maple (species unspecified)","botanicalName":"Acer sp. (unresolved)","architecture":"broad","leafForm":"palmate"},{"key":"ginkgo","commonName":"Ginkgo","botanicalName":"Ginkgo biloba","architecture":"columnar","leafForm":"fan"},{"key":"birch-unspecified","commonName":"Birch (species unspecified)","botanicalName":"Betula sp. (unresolved)","architecture":"airy","leafForm":"oval"},{"key":"sweet-birch","commonName":"Sweet birch","botanicalName":"Betula lenta","architecture":"airy","leafForm":"oval"},{"key":"river-birch","commonName":"River birch","botanicalName":"Betula nigra","architecture":"airy","leafForm":"oval"},{"key":"dogwood","commonName":"Dogwood","botanicalName":"Cornus sp. (species unresolved)","architecture":"round","leafForm":"oval"},{"key":"chestnut","commonName":"Chestnut","botanicalName":"Castanea sp. (species unresolved)","architecture":"broad","leafForm":"oval"},{"key":"crabapple","commonName":"Crabapple","botanicalName":"Malus sp. (species unresolved)","architecture":"round","leafForm":"oval"},{"key":"boxelder","commonName":"Boxelder","botanicalName":"Acer negundo","architecture":"open","leafForm":"compound"},{"key":"hophornbeam","commonName":"Hophornbeam","botanicalName":"Ostrya virginiana","architecture":"oval","leafForm":"oval"},{"key":"eastern-redbud","commonName":"Eastern redbud","botanicalName":"Cercis canadensis","architecture":"round","leafForm":"heart"},{"key":"pine-unspecified","commonName":"Pine (species unspecified)","botanicalName":"Pinus sp. (unresolved)","architecture":"conical","leafForm":"needle"},{"key":"weeping-willow","commonName":"Weeping willow","botanicalName":"Salix babylonica (GIS label; taxon not independently verified)","architecture":"weeping","leafForm":"narrow"},{"key":"hickory","commonName":"Hickory","botanicalName":"Carya sp. (species unresolved)","architecture":"broad","leafForm":"compound"},{"key":"black-locust","commonName":"Black locust","botanicalName":"Robinia pseudoacacia","architecture":"open","leafForm":"compound"},{"key":"locust-unspecified","commonName":"Locust (species unspecified)","botanicalName":"Fabaceae (unresolved label)","architecture":"open","leafForm":"compound"},{"key":"poplar-unspecified","commonName":"Poplar (species unspecified)","botanicalName":"Populus sp. (unresolved)","architecture":"columnar","leafForm":"oval"},{"key":"yew","commonName":"Yew","botanicalName":"Taxus sp. (species unresolved)","architecture":"conical","leafForm":"needle"},{"key":"rose-of-sharon","commonName":"Rose of Sharon (shrub record)","botanicalName":"Hibiscus syriacus","architecture":"shrub","leafForm":"oval"},{"key":"unidentified-tree","commonName":"Unidentified deciduous tree","botanicalName":null,"architecture":"broad","leafForm":"oval"}];
@@ -16,8 +18,9 @@ export const TREE_DETAIL_CONTRACT_V7 = Object.freeze({
   atlasFiles: "assets/trees/v7/atlas/{family}-{color|normal|transmission}.png",
   impostorLayout: Object.freeze({ filePattern: "assets/trees/v7/impostors/{key}-8view.png", width: 512, height: 256, columns: 4, rows: 2, frameCount: 8, frameSelection: "nearest horizontal camera azimuth" }),
   levels: Object.freeze({
+    hero: Object.freeze({ triangleCeiling: 150000, branches: "trunk + 5 woody levels with leaf sprays" }),
     near: Object.freeze({ maxDistanceMeters: 25, triangleCeiling: 15000, cards: "crossed alpha-tested clusters", branches: "trunk + 4 woody levels" }),
-    mid: Object.freeze({ maxDistanceMeters: 100, triangleCeiling: 2000, cards: "reduced crossed clusters", branches: "trunk + 3 woody levels" }),
+    mid: Object.freeze({ maxDistanceMeters: 100, triangleCeiling: 2000, cards: "reduced crossed clusters", branches: "trunk + 2 woody levels" }),
     far: Object.freeze({ triangleCeiling: 200, geometry: "plain two-triangle plane; not camera-facing", representation: "8-view atlas contract; billboard shader pending" })
   }),
   seasonUniform: "salemSeason: 0 winter bare, 1 spring, 2 summer, 3 autumn",
@@ -148,8 +151,9 @@ export function releaseTreePrototypeV7(prototype) {
   entry.references--; trimModelCache(); return true;
 }
 const LEVELS = Object.freeze({
-  near: Object.freeze({ primaries: 8, depth: 4, childCount: 3, radial: 7, clustersPerTip: 2, curvedSegments: 2 }),
-  mid: Object.freeze({ primaries: 5, depth: 3, childCount: 2, radial: 5, clustersPerTip: 1, curvedSegments: 2 })
+  hero: Object.freeze({ primaries: 11, depth: 5, childCount: 3, radial: 4, clustersPerTip: 10, curvedSegments: 3 }),
+  near: Object.freeze({ primaries: 8, depth: 4, childCount: 3, radial: 3, clustersPerTip: 9, curvedSegments: 2 }),
+  mid: Object.freeze({ primaries: 5, depth: 2, childCount: 2, radial: 3, clustersPerTip: 28, curvedSegments: 2 })
 });
 const ARCH = Object.freeze({
   broad: { base: .38, spread: .82, lift: .42, width: 1.05, primary: 8 },
@@ -187,12 +191,13 @@ class IndexWriter {
     return vertexCount <= 65536 ? new Uint16Array(values) : new Uint32Array(values);
   }
 }
-function newWriter() { return { p:new TypedWriter(3), c:new TypedWriter(3), uv:new TypedWriter(2), foliage:new TypedWriter(1), indices:new IndexWriter() }; }
-function addVertex(w, p, color, uv, foliage) {
+function newWriter() { return { p:new TypedWriter(3), c:new TypedWriter(3), uv:new TypedWriter(2), foliage:new TypedWriter(1), flex:new TypedWriter(1), indices:new IndexWriter() }; }
+function addVertex(w, p, color, uv, foliage, branchFlex=0) {
   const i = w.p.count;
   w.p.push(p[0],p[1],p[2]); w.c.push(color[0],color[1],color[2]);
   if (uv) w.uv.push(uv[0],uv[1]);
   w.foliage.push(foliage);
+  w.flex.push(branchFlex);
   return i;
 }
 function makeGeometry(w, hasUv) {
@@ -200,6 +205,7 @@ function makeGeometry(w, hasUv) {
   g.setAttribute("position", new THREE.BufferAttribute(w.p.finish(), 3));
   g.setAttribute("color", new THREE.BufferAttribute(w.c.finish(), 3));
   g.setAttribute("salemFoliage", new THREE.BufferAttribute(w.foliage.finish(), 1));
+  g.setAttribute("salemBranchFlex", new THREE.BufferAttribute(w.flex.finish(), 1));
   if (hasUv) g.setAttribute("uv", new THREE.BufferAttribute(w.uv.finish(), 2));
   if (w.indices.length) g.setIndex(new THREE.BufferAttribute(w.indices.finish(w.p.count),1));
   g.computeVertexNormals(); g.computeBoundingSphere();
@@ -218,7 +224,7 @@ function addTaperedTube(w, points, radii, sides, seed, barkColor, root = false) 
       const pos = V.add(points[i],V.mul(radial,radii[i]*wobble));
       const t=i/(points.length-1), light=(.83+.18*Math.sin(angle*2+seed))*(1-.23*t);
       const rootShade=root ? .92 : 1;
-      ring.push(addVertex(w,pos,[barkColor[0]*light*rootShade,barkColor[1]*light*rootShade,barkColor[2]*light*rootShade],null,0));
+      ring.push(addVertex(w,pos,[barkColor[0]*light*rootShade,barkColor[1]*light*rootShade,barkColor[2]*light*rootShade],null,0,root?0:1));
     }
     rings.push(ring);
   }
@@ -249,6 +255,15 @@ function addLeafCluster(w,center,rng,clusters) {
     addCard(w,p,width*.96,height*.96,angle+Math.PI*.5,tilt*.65,tile,c);
   }
 }
+function addNeedleSpray(w,center,rng,blades) {
+  for(let i=0;i<blades;i++) {
+    const angle=2*Math.PI*i/blades+(rng()-.5)*.28, length=.022+rng()*.035, width=.0025+rng()*.0025;
+    const radial=[Math.cos(angle),0,Math.sin(angle)], lift=.018+rng()*.026;
+    const p=V.add(center,V.add(V.mul(radial,length*.46),[0,lift,0]));
+    const tint=[.76+rng()*.15,.80+rng()*.15,.62+rng()*.2];
+    addCard(w,p,width,length,angle,.72+(rng()-.5)*.26,Math.floor(rng()*4),tint);
+  }
+}
 function branchProfile(architecture, variant) {
   const base=ARCH[architecture] || ARCH.broad;
   return { base: variant?.crownBase ?? base.base, spread: base.spread*(variant?.width ?? 1), lift: base.lift, width: base.width*(variant?.width ?? 1), primary: base.primary + (variant?.branches > 0 ? 1 : variant?.branches < 0 ? -1 : 0) };
@@ -262,7 +277,9 @@ function barkBaseForSpecies(profile) {
 function buildFarImpostor(profile) {
   const g = new THREE.PlaneGeometry(1,1,1,1);
   g.translate(0,.5,0);
+  g.setAttribute("color",new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1,1,1,1],3));
   g.setAttribute("salemFoliage",new THREE.Float32BufferAttribute(new Float32Array([1,1,1,1]),1));
+  g.setAttribute("salemBranchFlex",new THREE.Float32BufferAttribute(new Float32Array(4),1));
   g.userData.triangleCount=2; g.userData.impostorKey=profile.impostorKey; g.userData.frameCount=8;
   return g;
 }
@@ -273,13 +290,14 @@ function buildDetailed(profile, variantIndex, level) {
   // Keep topology reusable across species. Species color is applied at instance time.
   const barkColor=[1,1,1];
   const shape=branchProfile(profile.architecture,variant), primaryCount=Math.max(4,shape.primary+cfg.primaries-8);
-  const trunkTop=Math.max(.48,shape.base+.18);
+  const trunkTop=Math.min(.90,Math.max(.76,shape.base+.30));
   if(profile.architecture!=="shrub") {
-    addTaperedTube(bark,[[0,-.015,0],[0,.07,0],[variant.leanX*.08,trunkTop*.62,variant.leanZ*.08],[variant.leanX*.12,1,variant.leanZ*.12]],[.072,.087,.041,.009],9,rng(),barkColor,true);
-    // Short buried buttresses flare the trunk into the terrain; no exposed root spokes.
-    for(let i=0;i<8;i++) {
-      const a=2*Math.PI*i/8, s=.88+rng()*.22;
-      addTaperedTube(bark,[[0,.015,0],[Math.cos(a)*.075*s,.025,Math.sin(a)*.075*s],[Math.cos(a)*.12*s,.07,Math.sin(a)*.12*s]],[.032,.021,.008],5,rng(),barkColor,true);
+    addTaperedTube(bark,[[0,-.02,0],[0,.06,0],[variant.leanX*.07,trunkTop*.48,variant.leanZ*.07],[variant.leanX*.11,trunkTop*.78,variant.leanZ*.11],[variant.leanX*.14,trunkTop,variant.leanZ*.14]],[.096,.108,.072,.036,.012],cfg.radial,rng(),barkColor,true);
+    // Irregular surface-root flares extend away from the trunk and disappear into soil.
+    const roots=profile.architecture==="broad"||profile.architecture==="tiered"?9:7;
+    for(let i=0;i<roots;i++) {
+      const a=2*Math.PI*i/roots+(rng()-.5)*.24, reach=.15+rng()*.14, side=(rng()-.5)*.035;
+      addTaperedTube(bark,[[0,.015,0],[Math.cos(a)*.065,.018,Math.sin(a)*.065],[Math.cos(a)*reach+side,.006,Math.sin(a)*reach-side],[Math.cos(a)*(reach+.045),-.025,Math.sin(a)*(reach+.045)]],[.046,.038,.019,.004],Math.min(4,cfg.radial),rng(),barkColor,true);
     }
   } else {
     // Shrubs rise from several basal stems instead of a miniature single-tree trunk.
@@ -297,8 +315,22 @@ function buildDetailed(profile, variantIndex, level) {
     if(profile.architecture==="weeping") end[1]-=length*.22;
     const r0=radius*(.94+rng()*.12), r1=radius*(.20+rng()*.16);
     addTaperedTube(bark,[start,mid,end],[r0,Math.max(r1*1.8,r0*.52),r1],cfg.radial,rng(),barkColor);
-    if(depth<=0) { const open=variant.open||0; const cards=Math.max(1,cfg.clustersPerTip-(open>.12?1:0)+(open<-.02?1:0)); addLeafCluster(leaves,end,rng,profile.architecture==="open"?Math.max(1,cards-1):cards); return; }
-    const count=cfg.childCount;
+    if(depth<=0) {
+      const open=variant.open||0, architectureFactor=profile.architecture==="open"?(level==="mid"?1:1.15):profile.architecture==="weeping"?(level==="mid"?1.2:level==="near"?1.7:1):1;
+      const cards=Math.max(1,Math.round((cfg.clustersPerTip-(open>.12?1:0)+(open<-.02?1:0))*architectureFactor));
+      addLeafCluster(leaves,end,rng,cards);
+      if(profile.leafFamily==="needle") addNeedleSpray(leaves,end,rng,level==="hero"?12:level==="near"?6:3);
+      if(profile.architecture==="weeping"&&rng()<.68) {
+        const drop=.20+rng()*.19, angle=az+(rng()-.5)*.7, drift=.045+rng()*.035;
+        const p1=V.add(end,[Math.cos(angle)*drift,-drop*.32,Math.sin(angle)*drift]);
+        const p2=V.add(end,[Math.cos(angle+.12)*drift*1.6,-drop*.72,Math.sin(angle+.12)*drift*1.6]);
+        const tip=V.add(end,[Math.cos(angle+.2)*drift*1.9,-drop,Math.sin(angle+.2)*drift*1.9]);
+        addTaperedTube(bark,[end,p1,p2,tip],[r1*.55,r1*.34,r1*.17,.0018],3,rng(),barkColor);
+        addLeafCluster(leaves,p1,rng,1); addLeafCluster(leaves,p2,rng,2); addLeafCluster(leaves,tip,rng,1);
+      }
+      return;
+    }
+    const count=profile.architecture==="weeping"&&level==="near"?2:cfg.childCount;
     for(let j=0;j<count;j++) {
       const t=.42+rng()*.30, anchor=V.lerp(start,end,t), ca=az+2*Math.PI*j/count+(rng()-.5)*.55;
       let child=[Math.cos(ca)*shape.spread,shape.lift+(rng()-.5)*.44,Math.sin(ca)*shape.spread];
@@ -309,9 +341,12 @@ function buildDetailed(profile, variantIndex, level) {
       grow(anchor,child,length*(.52+rng()*.12),radius*(.52+rng()*.10),depth-1,index*count+j+1);
     }
   }
-  for(let i=0;i<primaryCount;i++) {
-    const a=2*Math.PI*i/primaryCount+(rng()-.5)*.20;
-    const y=shape.base+(rng()-.5)*.07;
+  const whorled=profile.architecture==="conical";
+  const primaryBranches=whorled?Math.max(6,Math.ceil(primaryCount/3)*3):primaryCount;
+  for(let i=0;i<primaryBranches;i++) {
+    const tier=Math.floor(i/3), within=i%3;
+    const a=whorled?2*Math.PI*within/3+tier*.31+(rng()-.5)*.16:2*Math.PI*i/primaryBranches+(rng()-.5)*.20;
+    const y=shape.base+(whorled?tier*.075:0)+(rng()-.5)*.07;
     const start=profile.architecture==="shrub" ? [Math.cos(a)*.055,.18+(i%2)*.10,Math.sin(a)*.055] : [variant.leanX*.03,y,variant.leanZ*.03];
     let dir=[Math.cos(a)*shape.spread,shape.lift+(rng()-.5)*.18,Math.sin(a)*shape.spread];
     if(profile.architecture==="columnar") dir[1]+=.35;
@@ -367,7 +402,10 @@ export function setTreeSeasonV7(material, season) {
 
 export function installFoliageScatterV7(material) {
   if(!material || material.userData?.salemFoliageScatterV7) return material;
-  const oldCompile=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.bind(material), seasonState={ value:2 };
+  const oldCompile=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.bind(material), seasonState={
+    value:2, leafOut:{value:1}, autumn:{value:0}, wind:{value:0},
+    windDir:{value:new THREE.Vector2(1,0)}, windTime:{value:0}
+  };
   material.userData.salemSeasonState=seasonState;
   material.onBeforeCompile=function(shader,renderer) {
     if(oldCompile) oldCompile.call(this,shader,renderer);
@@ -383,9 +421,7 @@ export function installFoliageScatterV7(material) {
   float salemBarkValue = 0.83 + 0.10 * salemBarkGrain + 0.11 * salemBarkCracks;
   diffuseColor.rgb *= mix(salemBarkValue, mix(0.88, 1.12, salemLeafCell), vSalemFoliage);
   if (vSalemFoliage > 0.5) {
-    if (salemSeason < 0.5) discard;
-    vec3 salemSeasonTint = salemSeason < 1.5 ? vec3(0.96,1.03,0.78) : (salemSeason < 2.5 ? vec3(0.90,1.00,0.76) : vec3(1.18,0.82,0.49));
-    diffuseColor.rgb *= salemSeasonTint;
+    // Per-instance leaf-out and autumn color are applied by the V8 runtime hook.
   }`);
     shader.fragmentShader=shader.fragmentShader.replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
@@ -406,6 +442,59 @@ export function installFoliageScatterV7(material) {
   return material;
 }
 
+// Runtime-only deformation and phenology layer. It is installed after Sky's patch
+// and foliage scatter so both systems keep their existing shader hooks.
+function installTreeMotionV8(material) {
+  if(!material || material.userData?.salemTreeMotionV8) return material;
+  const oldCompile=material.onBeforeCompile, oldKey=material.customProgramCacheKey?.bind(material);
+  const state=material.userData?.salemSeasonState;
+  if(!state) return material;
+  material.onBeforeCompile=function(shader,renderer) {
+    if(oldCompile) oldCompile.call(this,shader,renderer);
+    shader.uniforms.salemLeafOut=state.leafOut;
+    shader.uniforms.salemAutumn=state.autumn;
+    shader.uniforms.salemWindStrength=state.wind;
+    shader.uniforms.salemWindDir=state.windDir;
+    shader.uniforms.salemWindTime=state.windTime;
+    shader.vertexShader="#ifdef USE_INSTANCING\nattribute float salemInstanceFade; attribute float salemInstanceSeasonPhase; attribute float salemInstanceLeafOut; attribute float salemInstanceAutumn;\n#endif\nattribute float salemBranchFlex; varying float vSalemTreeFade; varying float vSalemSeasonPhase; varying float vSalemLeafOut; varying float vSalemAutumn; varying float vSalemBranchFlex; uniform float salemLeafOut; uniform float salemAutumn; uniform vec2 salemWindDir; uniform float salemWindStrength; uniform float salemWindTime;\n"+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
+      vSalemBranchFlex = salemBranchFlex;
+      vSalemTreeFade = 1.0;
+      vSalemSeasonPhase = 0.0;
+      vSalemLeafOut = salemLeafOut;
+      vSalemAutumn = salemAutumn;
+      #ifdef USE_INSTANCING
+        vSalemTreeFade = salemInstanceFade;
+        vSalemSeasonPhase = salemInstanceSeasonPhase;
+        vSalemLeafOut = salemInstanceLeafOut;
+        vSalemAutumn = salemInstanceAutumn;
+      #endif
+      float salemHeight01 = clamp(transformed.y, 0.0, 1.0);
+      float salemGust = sin(salemWindTime * 0.92 + salemHeight01 * 2.7 + position.x * 1.9 + position.z * 1.3);
+      float salemTrunkWeight = (1.0 - vSalemFoliage) * (1.0 - vSalemBranchFlex) * salemHeight01 * salemHeight01;
+      float salemBranchWeight = (1.0 - vSalemFoliage) * vSalemBranchFlex * (0.25 + salemHeight01 * 0.75);
+      transformed.x += salemWindDir.x * salemWindStrength * salemGust * (0.018 * salemTrunkWeight + 0.009 * salemBranchWeight);
+      transformed.z += salemWindDir.y * salemWindStrength * salemGust * (0.018 * salemTrunkWeight + 0.009 * salemBranchWeight);
+      float salemLeafFlutter = sin(salemWindTime * 2.7 + position.y * 19.0 + position.x * 11.0 + vSalemSeasonPhase * 6.2831);
+      transformed.x += salemWindDir.x * salemWindStrength * salemLeafFlutter * 0.016 * vSalemFoliage;
+      transformed.z += salemWindDir.y * salemWindStrength * salemLeafFlutter * 0.016 * vSalemFoliage;
+      transformed.y += salemWindStrength * salemLeafFlutter * 0.005 * vSalemFoliage;`);
+    shader.fragmentShader="varying float vSalemTreeFade; varying float vSalemSeasonPhase; varying float vSalemLeafOut; varying float vSalemAutumn; varying float vSalemBranchFlex;\n"+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+      float salemPixelNoise = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233)) + vSalemSeasonPhase * 91.7) * 43758.5453);
+      if (vSalemTreeFade < 0.999 && salemPixelNoise > vSalemTreeFade) discard;
+      if (vSalemFoliage > 0.5) {
+        float salemLeafNoise = fract(sin(dot(floor(vSalemLeafCoord * 46.0) + vec3(vSalemSeasonPhase * 13.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        if (salemLeafNoise > vSalemLeafOut) discard;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.12, 0.71, 0.35), clamp(vSalemAutumn, 0.0, 1.0));
+      }`);
+  };
+  material.customProgramCacheKey=()=>(oldKey?oldKey():"")+":salem-tree-motion-v8-phenology-dither";
+  material.userData.salemTreeMotionV8=true;
+  material.needsUpdate=true;
+  return material;
+}
+
 const TEXTURES=new Map();
 function loadTexture(path, colorSpace) {
   if(TEXTURES.has(path)) return TEXTURES.get(path);
@@ -420,6 +509,7 @@ export function createTreeMaterialsV7(sky, anisotropy=8, families=TREE_DETAIL_CO
   const bark=new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.94, metalness:0 });
   if(sky?.register) sky.register(bark,.10,.02,"generic");
   installFoliageScatterV7(bark);
+  installTreeMotionV8(bark);
   const foliage={};
   for(const family of families) {
     const base="trees/v7/atlas/"+family;
@@ -429,6 +519,7 @@ export function createTreeMaterialsV7(sky, anisotropy=8, families=TREE_DETAIL_CO
     material.map.anisotropy=anisotropy; material.normalMap.anisotropy=anisotropy; material.userData.salemLeafTransmissionMap.anisotropy=anisotropy;
     if(sky?.register) sky.register(material,.45,.05,"foliage");
     installFoliageScatterV7(material);
+    installTreeMotionV8(material);
     foliage[family]=material;
   }
   return Object.freeze({ bark, foliage, dispose() {
