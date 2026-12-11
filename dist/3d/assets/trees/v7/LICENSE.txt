@@ -1,0 +1,5 @@
+Salem Tree Detail V7 — Original Project Asset License
+
+The raster cards and impostor images in this directory were created for the Salem Witchcraft Game project. They contain no imported third-party texture-pack files. The procedural card families are original work. Mesh-derived atlas and impostor renders were baked from project-local hero specimens, which remain offline references and are not included in this repository.
+
+To the extent permitted by law, the project author dedicates these V7 raster outputs to the public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). This notice applies only to the V7 raster outputs in this directory; it does not relicense other project files or any source model that may be held separately.

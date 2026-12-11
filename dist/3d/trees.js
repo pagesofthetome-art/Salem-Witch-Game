@@ -9,6 +9,8 @@
 // aerial (18e-YIZo_8JHn5lKeRCH-YkgbqwQaagw-, medium confidence; checked against the aerial).
 // One vertex-colour mesh is merged per cell to preserve the old tree draw-call count.
 import * as THREE from "three";
+import { installFoliageScatterV7 } from "./tree-detail-v7.js";
+export { TREE_DETAIL_CONTRACT_V7, TREE_SPECIES_CATALOG_V7, TREE_MODEL_VARIANTS_V7, resolveTreeAssetV7, buildTreePrototypeV7, selectTreeLodV7, treeInstanceMatrixV7, createTreeMaterialsV7, setTreeSeasonV7, treeImpostorFrameV7, loadTreeImpostorTextureV7 } from "./tree-detail-v7.js";
 
 const CROWN = {           // summer canopy, within the round-2 palette (#4f6b36-#6f8a4a, slightly wider for ornamentals)
   maple: [0x5a7a3e, 0x648443, 0x6e8a4a],
@@ -24,6 +26,19 @@ const ico = new THREE.IcosahedronGeometry(1, 0);
 const oct = new THREE.OctahedronGeometry(1, 0);
 const trunkGeo = new THREE.CylinderGeometry(0.09, 0.135, 1, 6, 1, false).toNonIndexed();
 trunkGeo.translate(0, 0.5, 0);
+
+class Float32Writer {
+  constructor(capacity = 16384) { this.data = new Float32Array(capacity); this.length = 0; }
+  ensure(count) {
+    const needed = this.length + count;
+    if (needed <= this.data.length) return;
+    let size = this.data.length; while (size < needed) size *= 2;
+    const grown = new Float32Array(size); grown.set(this.data); this.data = grown;
+  }
+  push3(a, b, c) { this.ensure(3); this.data[this.length++] = a; this.data[this.length++] = b; this.data[this.length++] = c; }
+  push1(value) { this.ensure(1); this.data[this.length++] = value; }
+  finish() { return this.data.subarray(0, this.length); }
+}
 
 function hash32(value) {
   let h = 2166136261;
@@ -130,7 +145,9 @@ export function buildTreeKit(group, trees, H, mats, opts = {}) {
     }
     return false;
   }
-  const position = [], color = [], scratchColor = new THREE.Color();
+  if (!mats?.trees) return false;
+  installFoliageScatterV7(mats.trees);
+  const position = new Float32Writer(), color = new Float32Writer(), foliage = new Float32Writer(), scratchColor = new THREE.Color();
   let triangles = 0, omittedInFootprint = 0;
   for (const tree of trees) {
     if (insideBuilding(tree, cell.buildings)) { omittedInFootprint++; continue; }
@@ -159,22 +176,25 @@ export function buildTreeKit(group, trees, H, mats, opts = {}) {
         const lx = src[i] * sx + part.center[0];
         const ly = src[i + 1] * syScale + part.center[1];
         const lz = src[i + 2] * sz + part.center[2];
-        position.push(tree.x + lx * cy + lz * sy, baseY + ly, tree.z - lx * sy + lz * cy);
+        position.push3(tree.x + lx * cy + lz * sy, baseY + ly, tree.z - lx * sy + lz * cy);
         scratchColor.copy(baseColor);
-        color.push(scratchColor.r, scratchColor.g, scratchColor.b);
+        color.push3(scratchColor.r, scratchColor.g, scratchColor.b);
+        foliage.push1(part.trunk ? 0 : 1);
       }
       triangles += src.length / 9;
     }
   }
   if (!position.length) return false;
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
+  geometry.setAttribute("position", new THREE.BufferAttribute(position.finish(), 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(color.finish(), 3));
+  geometry.setAttribute("salemFoliage", new THREE.BufferAttribute(foliage.finish(), 1));
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, mats.trees);
   mesh.name = "salem-varied-street-trees";
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.userData.treeTriangleCount = triangles;
+  mesh.userData.treeModelContractVersion = 7;
   mesh.userData.treesOmittedInBuildingFootprints = omittedInFootprint;
   group.add(mesh);
   return true;
