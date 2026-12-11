@@ -5,6 +5,8 @@ import { makeMaterials, buildCell, buildTerrainMeshes, disposeGroup } from "./me
 import { Sky } from "./sky.js";
 import { assetURL } from "./assets.js";
 import { createCharacterSystem } from "./characters.js";
+import { createPost } from "./post.js";
+import { loadPBR, createPBR } from "./pbr.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
@@ -14,8 +16,12 @@ const MOBILE = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad/i
 const QUALITY = {
   low: { label: "Low", radius: 1, fine: -1, fog: [55, 230], pr: 1, aniso: 1 },
   medium: { label: "Medium", radius: 2, fine: 1, fog: [90, 380], pr: 2, aniso: 8 },
-  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 }
+  high: { label: "High", radius: 3, fine: 2, fog: [140, 620], pr: 2.5, aniso: 16 },
+  // Ultra (S25-class phones, desktop): High's city plus 4x MSAA, GTAO, bloom, 4096 sun shadows (post.js).
+  ultra: { label: "Ultra", radius: 3, fine: 3, fog: [170, 700], pr: 2.5, aniso: 16 }
 };
+const ORDER = ["low", "medium", "high", "ultra"];
+const buildQuality = () => state.quality === "ultra" ? "high" : state.quality;   // modules treat Ultra as High
 const MAX_CLIMB = 1.0;          // rise/run: steeper than 45 degrees (ledges, retaining walls) cannot be walked up
 
 function setStatus(msg, state) { $("statusText").textContent = msg; $("statusDot").className = "dot" + (state ? " " + state : ""); }
@@ -71,6 +77,7 @@ const state = {
 window.salem3d = state; // debugging hook for collaborators
 state.assetURL = assetURL;  // GLB/PNG/JPG under dist/3d/assets/, in both the web and single-file builds
 state.renderer = renderer; state.scene = scene;
+const post = createPost(renderer, scene, camera); state.post = post;
 try { const q = localStorage.getItem("salem3d.quality"); if (QUALITY[q]) state.quality = q; } catch (e) { }
 
 function applyQuality() {
@@ -88,6 +95,9 @@ function applyQuality() {
       scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     }
   }
+  post.setEnabled(state.quality === "ultra");
+  state.pbr?.setEnabled(state.quality === "high" || state.quality === "ultra");   // photo PBR twins (pbr.js)
+  if (state.sky) post.setEnvironment(state.quality !== "low", state.sky.dome);
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
   if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
   $("qualityBtn").textContent = "Quality: " + q.label;
@@ -99,6 +109,7 @@ function updateSkyButtons() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  post.resize();
 }
 addEventListener("resize", resize);
 
@@ -162,7 +173,7 @@ function buildOne() {
   const job = state.buildQueue.shift(); if (!job) return relod();
   if (state.cells.has(job.k)) return;
   const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
-  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: state.quality, cell: job.cell });
+  const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: buildQuality(), cell: job.cell });
   built.gx = job.cx; built.gy = job.cy;
   state.cells.set(job.k, built); scene.add(built.group);
 }
@@ -312,7 +323,7 @@ $("viewBtn").onclick = () => { state.third = !state.third; $("viewBtn").textCont
 $("timeBtn").onclick = () => { state.sky.skip(2); };
 $("weatherBtn").onclick = () => { state.sky.cycleMode(); updateSkyButtons(); };
 $("qualityBtn").onclick = () => {
-  const order = ["low", "medium", "high"]; state.quality = order[(order.indexOf(state.quality) + 1) % 3]; state.prScale = 1;
+  state.quality = ORDER[(ORDER.indexOf(state.quality) + 1) % ORDER.length]; state.prScale = 1;
   try { localStorage.setItem("salem3d.quality", state.quality); } catch (e) { }
   applyQuality(); state.chars?.setQuality(); updateStreaming();
 };
@@ -423,7 +434,7 @@ function frame() {
 
   streamTimer -= dt; if (streamTimer <= 0) { streamTimer = 0.4; updateStreaming(); }
   buildOne();
-  renderer.render(scene, camera);
+  post.render(dt, 1 - (state.sky.dayK ?? 1));
 
   // adaptive resolution: drop render scale if the phone can't hold ~30 fps
   frames++; fpsTimer += dt;
@@ -448,9 +459,12 @@ async function boot() {
   const base = document.querySelector('meta[name="salem-data"]')?.content || "../data/salem/";
   try {
     setStatus("Loading Salem map index…");
+    const pbrMaps = loadPBR(assetURL, Math.min(8, renderer.capabilities.getMaxAnisotropy())).catch(e => { console.warn("Photo PBR maps unavailable; High uses canvas textures.", e); return null; });
     state.data = await new SalemData(base).init();
     state.mats = makeMaterials(1);
     state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats, [outside.material, ...avatar.children.map(m => m.material)]);
+    const sets = await pbrMaps;
+    if (sets) state.pbr = createPBR({ mats: state.mats, sky: state.sky, scene, sets, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
     state.chars = createCharacterSystem({
       scene, camera, avatar, state, $, setStatus, WALK, JOG, EYE, heightAt, surfaceLift,
       waterAt, insideBuilding, pushOut, move, assetURL, mobile: MOBILE, cellIndex, cellKey

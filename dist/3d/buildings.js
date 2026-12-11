@@ -190,6 +190,35 @@ function makeGlowAtlas(anisotropy) {
   });
 }
 
+// High/Ultra (pbr.js): the same window layout over a flat white wall, as an exact RGBA DataTexture
+// whose alpha is 1 where bare wall shows. pbr.js multiplies photographed brick or clapboard
+// detail (CC0, world-space scaled) into those wall pixels only; glass, casings and fascias keep
+// this atlas. A DataTexture avoids the canvas's premultiplied alpha losing colour under a=0.
+export function makeFacadeAtlasPBR(anisotropy, mode) {
+  const isBrick = mode === "brick", S = 512;
+  const cv = document.createElement("canvas"); cv.width = cv.height = S;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  for (let bay = 0; bay < 4; bay++) {
+    if (isBrick) drawStoreWindow(g, bay, 410, 256); else drawHouseGround(g, bay, 430, 256);
+    drawUpperWindow(g, bay, 0, 510);
+  }
+  if (isBrick) for (let bay = 0; bay < 4; bay++) { g.clearRect(bay * 128, 256, 8, 256); g.clearRect(bay * 128 + 120, 256, 8, 256); }
+  const src = g.getImageData(0, 0, S, S).data, out = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    const so = y * S * 4, d = (S - 1 - y) * S * 4;        // DataTexture row 0 is V=0 (canvas bottom)
+    for (let x = 0; x < S * 4; x += 4) {
+      const a = src[so + x + 3] / 255, w = 255 * (1 - a);
+      out[d + x] = Math.round(src[so + x] * a + w); out[d + x + 1] = Math.round(src[so + x + 1] * a + w);
+      out[d + x + 2] = Math.round(src[so + x + 2] * a + w); out[d + x + 3] = Math.round(w);
+    }
+  }
+  const t = new THREE.DataTexture(out, S, S, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = anisotropy; t.needsUpdate = true;
+  return t;
+}
+
 // Replaces the shared white façade/brick/glow maps with one compact, physically scaled set.
 // It adds no per-building material, mesh, or draw call; both quality tiers share the same maps.
 export function makeBuildingMaterials(anisotropy = 1) {
@@ -269,17 +298,24 @@ function addPitchedRoof(walls, roofs, ring, box, y, wallC, roofC, seed, hip = fa
   if (span < 2 || u1 - u0 < 3) return false;
   const rise = clamp(span * .39, 1.25, 3.2), wm = (w0 + w1) * .5, overhang = .18;
   const P = (u, w, h, tu, tv) => [u * ax - w * az, h, u * az + w * ax, tu, tv];
-  const e00 = P(u0 - overhang, w0 - overhang, y, 0, 0), e10 = P(u1 + overhang, w0 - overhang, y, 1, 0);
-  const e01 = P(u0 - overhang, w1 + overhang, y, 0, 1), e11 = P(u1 + overhang, w1 + overhang, y, 1, 1);
+  // Metric roof UVs (6 m per unit, like flat roofs): u runs along the ridge, v up the slope from
+  // the eave, so shingle/slate courses keep their real size on every roof instead of stretching.
+  const half = span * .5 + overhang, sl = Math.hypot(half, rise) / half;
+  const S = (u, w, h) => P(u, w, h, u / 6, (half - Math.abs(w - wm)) * sl / 6);
+  const e00 = S(u0 - overhang, w0 - overhang, y), e10 = S(u1 + overhang, w0 - overhang, y);
+  const e01 = S(u0 - overhang, w1 + overhang, y), e11 = S(u1 + overhang, w1 + overhang, y);
   const inset = hip ? Math.min(span * .5, (u1 - u0) * .22) : 0;
-  const ridgeA = P(u0 + inset, wm, y + rise, 0, .5), ridgeB = P(u1 - inset, wm, y + rise, 1, .5);
+  const ridgeA = S(u0 + inset, wm, y + rise), ridgeB = S(u1 - inset, wm, y + rise);
+  const run = inset + overhang, hs = Math.hypot(run, rise) / Math.max(run, .01);
+  const E = (u, w, h, ue) => P(u, w, h, w / 6, Math.max(0, run - Math.abs(u - ue)) * hs / 6);
   const center = P((u0 + u1) * .5, wm, y, 0, 0);
   const away = (...pts) => { let x = 0, z = 0; for (const p of pts) { x += p[0]; z += p[2]; } return [x / pts.length - center[0], .25, z / pts.length - center[2]]; };
   roofs.tri(e00, e10, ridgeB, roofC, away(e00, e10)); roofs.tri(e00, ridgeB, ridgeA, roofC, away(e00, e10));
   roofs.tri(e01, e11, ridgeB, roofC, away(e01, e11)); roofs.tri(e01, ridgeB, ridgeA, roofC, away(e01, e11));
   if (hip) {
-    roofs.tri(e00, e01, ridgeA, roofC, away(e00, e01));
-    roofs.tri(e10, ridgeB, e11, roofC, away(e10, e11));
+    const ua = u0 + inset, ub = u1 - inset;
+    roofs.tri(E(u0 - overhang, w0 - overhang, y, ua), E(u0 - overhang, w1 + overhang, y, ua), E(ua, wm, y + rise, ua), roofC, away(e00, e01));
+    roofs.tri(E(u1 + overhang, w0 - overhang, y, ub), E(ub, wm, y + rise, ub), E(u1 + overhang, w1 + overhang, y, ub), roofC, away(e10, e11));
   } else {
     // Fill gable ends in the same wall batch. This is a shape estimate over the GIS roofprint.
     walls.tri(P(u0, w0, y, 0, .5), P(u0, w1, y, 0, .5), P(u0 + inset, wm, y + rise, 0, 1), wallC, away(e00, e01));

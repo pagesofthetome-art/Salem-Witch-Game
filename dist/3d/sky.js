@@ -35,7 +35,7 @@ const LOOK = {
 };
 export const MODES = ["auto", "clear", "cloudy", "fog", "rain", "snow", "storm"];
 const MODE_LABEL = { auto: "Auto", clear: "Clear", cloudy: "Cloudy", fog: "Fog", rain: "Rain", snow: "Snow", storm: "Storm" };
-const PRECIP = { low: [1200, 900], medium: [3000, 2200], high: [6000, 4000] };
+const PRECIP = { low: [1200, 900], medium: [3000, 2200], high: [6000, 4000], ultra: [9000, 6000] };
 
 function h32(a, b = 0) {
   let x = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b + 0x632be5ab) | 0, 0xc2b2ae35);
@@ -97,8 +97,8 @@ const COL = {
   hemiDay: C(0xd3d9df), hemiNight: C(0x4a5c84), gDay: C(0x6b6450), gNight: C(0x1d1b15),
   seaDay: C(0x45677f), seaNight: C(0x101a24), cloudDark: C(0x262a32), cloudLit: C(0xf2f4f6), rain: C(0xc4ccd6), snow: C(0xf4f7fb)
 };
-const SHADOW = { medium: [1024, 55], high: [2048, 95] };
-const SPLASH = { low: 250, medium: 600, high: 1000 };
+const SHADOW = { medium: [1024, 55], high: [2048, 95], ultra: [4096, 120] };
+const SPLASH = { low: 250, medium: 600, high: 1000, ultra: 1500 };
 
 // Material response is explicit so road paint, stone, foliage and future agent-authored
 // surfaces never inherit asphalt's sheen by accident. Values are linear F0 reflectance.
@@ -155,7 +155,7 @@ export const LIGHTING_ROLES = Object.freeze({
   custom: Object.freeze({ kind: "point", color: 0xffc58a, intensity: 0.7, range: 6, flicker: 0.04, priority: 1 })
 });
 const LIGHT_ROLE_ALIASES = Object.freeze({ streetLamp: "street_lamp", porchLight: "porch_light", occultGlow: "occult_glow" });
-export const LOCAL_LIGHT_BUDGET = Object.freeze({ low: 0, medium: 12, high: 32 });
+export const LOCAL_LIGHT_BUDGET = Object.freeze({ low: 0, medium: 12, high: 32, ultra: 32 });
 
 // Tileable 256² noise: R = billowy fbm (cloud mass), G = inverted Worley (puffs), B = stretched fbm (cirrus).
 function makeNoise() {
@@ -414,7 +414,11 @@ export class Sky {
       uDryRoughness: { value: surfaceProfile.dryRoughness }, uWetRoughness: { value: surfaceProfile.wetRoughness },
       uSurfaceSpecular: { value: surfaceProfile.sunSpecular }, uSurfaceSubsurface: { value: surfaceProfile.subsurface || 0 }
     };
+    // A module may stage its own shader edit first (pbr.js façade detail): userData.salemPreCompile
+    // runs before the sky's edits, and userData.salemPreKey keeps its program cache distinct.
+    const pre = mat.userData.salemPreCompile;
     mat.onBeforeCompile = sh => {
+      if (pre) pre(sh);
       Object.assign(sh.uniforms, SU, u);
       if (this.lite) {
         if (surf) sh.fragmentShader = "uniform float uSnow, uWet;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - uWet;\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uSnow);");
@@ -430,7 +434,7 @@ export class Sky {
       if (surf) fs = fs.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= 1.0 - uWet;\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.89, 0.93), uSnow);");
       sh.fragmentShader = fs.replace("#include <fog_fragment>", FOG_FS(surf));
     };
-    mat.customProgramCacheKey = () => "salemsky:" + (surf ? 1 : 0) + ":" + (mat.userData?.salemSurfaceProfile || "fog") + (this.lite ? "L" : "");
+    mat.customProgramCacheKey = () => (mat.userData.salemPreKey || "") + "salemsky:" + (surf ? 1 : 0) + ":" + (mat.userData?.salemSurfaceProfile || "fog") + (this.lite ? "L" : "");
     mat.needsUpdate = true; this.patched.push(mat);
     if (surf) this.surfaces.push({ u, snowK, wetK, mat, profile: mat.userData.salemSurfaceProfile || "generic" });
   }
@@ -602,7 +606,7 @@ export class Sky {
     const budget = LOCAL_LIGHT_BUDGET[this.quality] || 0;
     if (!budget || !this.localLights.size) return;
     let activeShadow = 0;
-    const shadowBudget = this.quality === "high" ? 1 : 0;
+    const shadowBudget = this.quality === "high" || this.quality === "ultra" ? 1 : 0;
     for (const item of this.activeLocalLights) {
       item.active = true;
       const { light } = item;
@@ -636,7 +640,7 @@ export class Sky {
       if (light.castShadow !== Boolean(wantsShadow)) { light.castShadow = Boolean(wantsShadow); light.shadow.needsUpdate = true; }
       if (wantsShadow) {
         activeShadow++;
-        const mapSize = this.quality === "high" ? 1024 : 512;
+        const mapSize = this.quality === "high" || this.quality === "ultra" ? 1024 : 512;
         light.shadow.mapSize.set(mapSize, mapSize); light.shadow.camera.near = 0.15;
         light.shadow.camera.far = light.distance || 20; light.shadow.camera.updateProjectionMatrix(); light.shadow.bias = -0.0002;
       }
@@ -725,7 +729,7 @@ export class Sky {
     this.phase = phase;
     const moonEl = skyDir((c.doy + phase * 365) % 365, (c.clock - phase * 24.84 + 48) % 24, c.dst, this.moonDir);
     const illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
-    const day = smooth(-0.1, 0.16, sinEl), twi = Math.max(0, 1 - Math.abs(Math.asin(sinEl) * 57.3 - 1) / 10);
+    const day = smooth(-0.1, 0.16, sinEl); this.dayK = day; const twi = Math.max(0, 1 - Math.abs(Math.asin(sinEl) * 57.3 - 1) / 10);
     const cloud = cur.cloud, fog = cur.fog, bright = 0.08 + 0.92 * day, precip = cur.precip;
     const rig = LIGHT_RIG_PRESETS[this.lightingPreset] || LIGHT_RIG_PRESETS.natural;
 
