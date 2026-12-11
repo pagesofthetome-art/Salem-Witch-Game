@@ -5,7 +5,7 @@
 // Everything here is procedural: textures are drawn on canvases at load, geometry is merged per material.
 import * as THREE from "three";
 import { hash, random } from "./data.js";
-import { Geo, canvasTex, noiseFill, blotches, densify, addRibbon, addCurb, inRing, lightPool, ROAD_Y, WALK_Y } from "./meshes.js";
+import { Geo, RoadIndex, canvasTex, noiseFill, blotches, densify, addRibbon, addCurb, inRing, lightPool, ROAD_Y, WALK_Y } from "./meshes.js";
 
 // Game coordinates: x = east, z = -north. Source and reference points below are written [east, north].
 const G = ([e, n]) => [e, -n];
@@ -571,26 +571,136 @@ export function buildSquareStreets(cell, H, M, lines) {
     const t = trim(pts, 9, 9); if (!t) continue;
     addRibbon(paint, t, [0.22, 0.11], PAINT_Y, yellow, 4, H); addRibbon(paint, t, [-0.11, -0.22], PAINT_Y, yellow, 4, H);
   }
-  // Continental (zebra) crosswalks with a stop bar on the approach lane: (road, metres from start; negative = from end).
+  // Captures: Gedney/Margin and Holyoke Square street views plus Holyoke Square and
+  // Norman/Margin aerials. Drive IDs are in the AI1 round-2 hand-back.
+  const roadIndex = new RoadIndex(cell.roads), acceptedCrossings = [];
+  const intersectionsFor = (roadIndex0) => {
+    const road = cell.roads[roadIndex0], pts = lines[roadIndex0], hits = [];
+    let along = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      for (let j = 0; j < cell.roads.length; j++) {
+        const other = cell.roads[j]; if (j === roadIndex0 || other.id === road.id) continue;
+        for (let k = 1; k < other.pts.length; k++) {
+          const c = other.pts[k - 1], e = other.pts[k], sx = e[0] - c[0], sz = e[1] - c[1];
+          const den = dx * sz - dz * sx; if (Math.abs(den) < 1e-8) continue;
+          const qx = c[0] - a[0], qz = c[1] - a[1], t = (qx * sz - qz * sx) / den, u = (qx * dz - qz * dx) / den;
+          if (t < -1e-4 || t > 1.0001 || u < -1e-4 || u > 1.0001) continue;
+          const station = along + Math.max(0, Math.min(1, t)) * len;
+          const clearance = other.width / 2 + 1.6 + 1.35 + 0.225 + 0.15;
+          if (!hits.some(h => Math.abs(h.station - station) < 0.4)) hits.push({ station, clearance });
+        }
+      }
+      along += len;
+    }
+    return hits;
+  };
+  const hitCache = new Map();
+  const drawAcrossRoad = (p, n, halfWidth, markWidth, color) => {
+    // Sample and bisect the carriageway boundary; do not paint over the curb, sidewalk or an apron.
+    const step = 0.12, lo = -halfWidth, hi = halfWidth, inside = o => roadIndex.at(p.x + n[0] * o, p.z + n[1] * o) === 2;
+    let run = null, prev = lo, prevInside = inside(lo);
+    if (prevInside) run = lo;
+    for (let o = lo + step; o <= hi + step * 0.5; o += step) {
+      const at = Math.min(hi, o), now = inside(at);
+      if (now !== prevInside) {
+        let a = prev, b = at;
+        for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (inside(m) === prevInside) a = m; else b = m; }
+        const edge = (a + b) / 2;
+        if (prevInside && run != null) {
+          const q0 = [p.x + n[0] * run, p.z + n[1] * run], q1 = [p.x + n[0] * edge, p.z + n[1] * edge];
+          if (Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.25) strip(paint, q0, q1, markWidth, PAINT_Y, color, 1, H);
+          run = null;
+        } else if (now) run = edge;
+        prevInside = now;
+      }
+      prev = at; if (at >= hi) break;
+    }
+    if (prevInside && run != null) {
+      const q0 = [p.x + n[0] * run, p.z + n[1] * run], q1 = [p.x + n[0] * hi, p.z + n[1] * hi];
+      if (Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) > 0.25) strip(paint, q0, q1, markWidth, PAINT_Y, color, 1, H);
+    }
+  };
+  const drawStripe = (center, tangent, length, width, color) => {
+    const step = 0.12, half = length / 2, tx = tangent[0], tz = tangent[1];
+    const inside = s => roadIndex.at(center.x + tx * s, center.z + tz * s) === 2;
+    let run = null, prev = -half, prevInside = inside(-half);
+    if (prevInside) run = -half;
+    for (let s = -half + step; s <= half + step * 0.5; s += step) {
+      const at = Math.min(half, s), now = inside(at);
+      if (now !== prevInside) {
+        let a = prev, b = at;
+        for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (inside(m) === prevInside) a = m; else b = m; }
+        const edge = (a + b) / 2;
+        if (prevInside && run != null) {
+          const q0 = [center.x + tx * run, center.z + tz * run], q1 = [center.x + tx * edge, center.z + tz * edge];
+          if (edge - run > 0.25) strip(paint, q0, q1, width, PAINT_Y, color, 1, H);
+          run = null;
+        } else if (now) run = edge;
+        prevInside = now;
+      }
+      prev = at; if (at >= half) break;
+    }
+    if (prevInside && run != null) {
+      const q0 = [center.x + tx * run, center.z + tz * run], q1 = [center.x + tx * half, center.z + tz * half];
+      if (half - run > 0.25) strip(paint, q0, q1, width, PAINT_Y, color, 1, H);
+    }
+  };
+  const addCurbRamp = (r, p, n) => {
+    const depth = 1.65, half = 0.65, padDepth = 0.55, padWidth = 1.1, tactile = rgb("#7e7b73");
+    for (const side of [-1, 1]) {
+      const sidewalkWidth = side > 0 ? r.sideR : r.sideL; if (sidewalkWidth < 1.35) continue;
+      const d0 = side * (r.width / 2 - 0.02), d1 = side * (r.width / 2 + Math.min(depth, sidewalkWidth - 0.1));
+      const P = (along, across, y) => {
+        const x = p.x + p.tx * along + n[0] * across, z = p.z + p.tz * along + n[1] * across;
+        return [x, H(x, z) + y, z, x / 4, z / 4];
+      };
+      const a = P(-half, d0, ROAD_Y + 0.014), b = P(half, d0, ROAD_Y + 0.014), c = P(half, d1, WALK_Y + 0.008), d = P(-half, d1, WALK_Y + 0.008);
+      walk.flat(a, b, c, concrete); walk.flat(a, c, d, concrete);
+      const pad0 = side * (Math.abs(d1) - padDepth - 0.12), pad1 = side * (Math.abs(d1) - 0.12);
+      const corners = [P(-padWidth / 2, pad0, WALK_Y + 0.012), P(padWidth / 2, pad0, WALK_Y + 0.012), P(padWidth / 2, pad1, WALK_Y + 0.012), P(-padWidth / 2, pad1, WALK_Y + 0.012)];
+      walk.flat(corners[0], corners[1], corners[2], tactile); walk.flat(corners[0], corners[2], corners[3], tactile);
+    }
+  };
+  const drawZebraAt = (r, pts, station, roadIndex0, addRamps = true) => {
+    const L = lineLength(pts); if (L < 8) return;
+    let target = Math.max(0, Math.min(L, station));
+    if (!hitCache.has(roadIndex0)) hitCache.set(roadIndex0, intersectionsFor(roadIndex0));
+    const hits = hitCache.get(roadIndex0);
+    let nearest = null, distance = Infinity;
+    for (const h of hits) if (Math.abs(h.station - target) < distance) { nearest = h; distance = Math.abs(h.station - target); }
+    if (nearest && distance < nearest.clearance) {
+      const sign = target < nearest.station ? -1 : 1;
+      let moved = nearest.station + sign * nearest.clearance;
+      if (moved < 0 || moved > L) moved = nearest.station - sign * nearest.clearance;
+      if (moved >= 0 && moved <= L) target = moved;
+    }
+    const p = pointAt(pts, target), n = [-p.tz, p.tx], hw = r.width / 2 - 0.3;
+    if (roadIndex.at(p.x, p.z) !== 2) return;
+    // Collapse duplicate/overlapping definitions after the junction-safe station adjustment.
+    if (acceptedCrossings.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 4.2 && Math.abs(c.tx * p.tx + c.tz * p.tz) > 0.82)) return;
+    acceptedCrossings.push({ x: p.x, z: p.z, tx: p.tx, tz: p.tz });
+    for (let o = -hw; o <= hw; o += 1.2) {
+      const c = { x: p.x + n[0] * o, z: p.z + n[1] * o };
+      drawStripe(c, [p.tx, p.tz], 3.2, 0.6, white); // 0.6 m stripe + 0.6 m clear gap across the carriageway
+    }
+    // Stop bar sits 1.35 m before the stripe edge, on the approach side. The geometry stays batched.
+    const stopOffset = 1.6 + 1.35 + 0.225, sb = { x: p.x - p.tx * stopOffset, z: p.z - p.tz * stopOffset, tx: p.tx, tz: p.tz };
+    drawAcrossRoad(sb, n, hw, 0.45, white);
+    if (addRamps) addCurbRamp(r, p, n);
+  };
   const zebra = (id, d) => {
     for (const [r, pts] of rd(id)) {
-      const L = lineLength(pts), p = pointAt(pts, d < 0 ? L + d : d), n = [-p.tz, p.tx], hw = r.width / 2 - 0.3;
-      for (let o = -hw + 0.3; o <= hw - 0.2; o += 1.1) {
-        const c = [p.x + n[0] * o, p.z + n[1] * o];
-        strip(paint, [c[0] - p.tx * 1.6, c[1] - p.tz * 1.6], [c[0] + p.tx * 1.6, c[1] + p.tz * 1.6], 0.55, PAINT_Y, white, 1, H);
-      }
-      const sb = d < 0 ? -3.4 : 3.4, s0 = [p.x + p.tx * sb, p.z + p.tz * sb];
-      const q = d < 0 ? 1 : -1;                                             // approaching traffic keeps right (positive = right)
-      strip(paint, [s0[0] + n[0] * 0.2 * q, s0[1] + n[1] * 0.2 * q], [s0[0] + n[0] * hw * q, s0[1] + n[1] * hw * q], 0.45, PAINT_Y, white, 1, H);
+      const roadIndex0 = cell.roads.indexOf(r), L = lineLength(pts), station = d < 0 ? L + d : d;
+      drawZebraAt(r, pts, station, roadIndex0);
     }
   };
   zebra(565, -6.5); zebra(565, 7.5); zebra(1511, 7); zebra(1423, 9); zebra(1298, 8); zebra(1115, -9);
-  // Mid-block crossing on Margin between the post office terrace and Riley Plaza (n ≈ 13).
+  // Documented in the source module's 26 Margin St and aerial reference pair; same clip/ramp path.
   for (const [r, pts] of rd(1298)) {
     const L = lineLength(pts); let best = 0, bd = 1e9;
-    for (let d = 0; d < L; d += 0.5) { const p = pointAt(pts, d); if (Math.abs(-p.z - 13) < bd) { bd = Math.abs(-p.z - 13); best = d; } }
-    const p = pointAt(pts, best), n = [-p.tz, p.tx], hw = r.width / 2 - 0.3;
-    for (let o = -hw + 0.3; o <= hw - 0.2; o += 1.1) { const c = [p.x + n[0] * o, p.z + n[1] * o]; strip(paint, [c[0] - p.tx * 1.6, c[1] - p.tz * 1.6], [c[0] + p.tx * 1.6, c[1] + p.tz * 1.6], 0.55, PAINT_Y, white, 1, H); }
+    for (let d = 0; d <= L; d += 0.5) { const p = pointAt(pts, d); if (Math.abs(-p.z - 13) < bd) { bd = Math.abs(-p.z - 13); best = d; } }
+    drawZebraAt(r, pts, best, cell.roads.indexOf(r), false);
   }
 
   // Paved lots: post office forecourt and truck yard, the Margin Street lot south of the plaza, the lot behind Gedney.
