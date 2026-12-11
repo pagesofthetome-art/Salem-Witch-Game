@@ -38,6 +38,15 @@ Leave these out of Step 1:
 
 ## 2. The attributes contract (`salem-building-attributes-1`)
 
+> **Amended 2026-12-11 after the Step 1 audit** (`FULL_AUDIT_2026-12-11.md`, Part C):
+> - new field `form` (assessor building type);
+> - `style` is a closed architectural vocabulary;
+> - addresses keep ranges, halves and REAR;
+> - MHC date takes precedence over the assessor year;
+> - assessor values go to the principal building only.
+>
+> `tools/check_attributes.py` enforces all of it.
+
 ```json
 {
   "schema": "salem-building-attributes-1",
@@ -107,7 +116,8 @@ All fields are optional. Omit a field you don't know; never write `null` or a gu
 | `roof_hex` | `#rrggbb` lowercase | Measured from the 2025 aerial: median of roof pixels, shadows excluded |
 | `wall` | enum | `clapboard`, `shingle`, `brick`, `stone`, `stucco`, `vinyl`, `metal`, `glass`, `concrete`, `mixed` |
 | `use` | enum | `residential_single`, `residential_multi`, `mixed_use`, `commercial`, `civic`, `religious`, `school`, `industrial`, `outbuilding`, `museum`, `other` |
-| `style` | string, snake_case | MACRIS/assessor style, e.g. `first_period`, `georgian`, `federal`, `greek_revival`, `italianate`, `second_empire`, `queen_anne`, `colonial_revival` |
+| `style` | enum | Architectural style only (closed list in the validator and in audit Part C) |
+| `form` | enum | Assessor building type, e.g. `cape_cod`, `triple_decker`, `store`, `garage` (closed list) |
 | `front_edge` | int | **Edge index into our footprint ring**: edge *i* runs from vertex *i* to vertex *i*+1 of the ring **as stored in our cell file, closing vertex excluded**. The game's loader handles any ring reversal |
 | `front_facing_deg` | degrees | Compass bearing of the front's outward normal: **0 = north, clockwise** (90 = east). Must agree with `front_edge` within 25°. In game XZ the direction is `(sin θ, −cos θ)` |
 | `party_edges` | int[] | Edge indices (same convention) that share a wall with a neighbour. Never includes `front_edge` |

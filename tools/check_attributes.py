@@ -11,13 +11,68 @@ ROOF = {"flat", "gable", "hip", "gambrel", "mansard", "shed", "complex"}
 WALL = {"clapboard", "shingle", "brick", "stone", "stucco", "vinyl", "metal", "glass", "concrete", "mixed"}
 USE = {"residential_single", "residential_multi", "mixed_use", "commercial", "civic", "religious", "school",
        "industrial", "outbuilding", "museum", "other"}
+# Architectural style (MACRIS-type vocabulary) and building form (assessor-type vocabulary) are separate fields.
+STYLE = {"first_period", "georgian", "federal", "greek_revival", "gothic_revival", "italianate", "second_empire",
+         "queen_anne", "stick_style", "shingle_style", "romanesque_revival", "renaissance_revival", "classical_revival",
+         "colonial_revival", "tudor_revival", "craftsman", "art_deco", "moderne", "international", "mid_century_modern",
+         "postwar_traditional", "contemporary", "postmodern", "vernacular"}
+FORM = {"cape_cod", "colonial", "conventional", "old_style", "victorian", "ranch", "raised_ranch", "split_level",
+        "bungalow", "two_family", "three_family", "triple_decker", "multi_family", "townhouse", "condo",
+        "apartment_low", "apartment_high", "mixed_use", "store", "office", "restaurant", "bank", "service_station",
+        "garage", "warehouse", "industrial", "church", "school", "government", "hospital", "hotel", "museum",
+        "lighthouse", "utility", "other"}
+ADDR = re.compile(r"^(\d{1,4}[A-Z]?( 1/2)?(-\d{1,4}[A-Z]?( 1/2)?)?( REAR)?\s+\S.*|[A-Z][A-Z .'\-]+)$")  # "29 1/2 X ST", "164-178 X ST", "45 REAR X ST"
 NUM = {"year_built": (1600, 2030), "stories": (0.5, 30), "height_m": (2, 120), "eave_m": (1.5, 110), "front_facing_deg": (0, 360)}
-STR = {"struct_id", "address", "style", "parcel_id", "historic_name", "mhc_id"}
+STR = {"struct_id", "address", "style", "form", "parcel_id", "historic_name", "mhc_id"}
 PROV = re.compile(r"^(measured|recorded|estimated):[a-z0-9_.\-]+$")
 FIELDS = set(NUM) | STR | {"roof", "wall", "use", "roof_hex", "front_edge", "party_edges", "prov"}
 
+def _norm_street(s):
+    s = " " + s.upper() + " "
+    for a, b in (("STREET", "ST"), ("AVENUE", "AVE"), ("ROAD", "RD"), ("PLACE", "PL"), ("COURT", "CT"), ("TERRACE", "TER"),
+                 ("DRIVE", "DR"), ("LANE", "LN"), ("BOULEVARD", "BLVD"), ("SQUARE", "SQ"), ("PARKWAY", "PKWY")):
+        s = s.replace(f" {a} ", f" {b} ")
+    return s.strip()
+
+def _dseg(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; L2 = dx * dx + dy * dy
+    t = 0 if L2 == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+def front_agreement(fronts, cells):
+    """Share of buildings whose front_edge is within 3 m of the edge nearest the address street
+    (our City road centrelines; any road if the named one is not within 60 m)."""
+    segs, grid = [], collections.defaultdict(list)
+    for f in cells.values():
+        for ft in json.load(open(f))["features"]:
+            if ft.get("kind") != "road": continue
+            g = ft["geometry"]; nm = _norm_street(str(ft.get("street_name") or ""))
+            for l in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]):
+                for a, b in zip(l, l[1:]):
+                    i = len(segs); segs.append((a, b, nm))
+                    for gx in range(int(min(a[0], b[0]) // 50), int(max(a[0], b[0]) // 50) + 1):
+                        for gy in range(int(min(a[1], b[1]) // 50), int(max(a[1], b[1]) // 50) + 1): grid[(gx, gy)].append(i)
+    def dist(p, name):
+        best = 1e9
+        for gx in range(int(p[0] // 50) - 2, int(p[0] // 50) + 3):
+            for gy in range(int(p[1] // 50) - 2, int(p[1] // 50) + 3):
+                for i in grid.get((gx, gy), ()):
+                    if name is None or segs[i][2] == name: best = min(best, _dseg(p, segs[i][0], segs[i][1]))
+        return best
+    ok = tot = 0
+    for cid, ring, b in fronts:
+        m = re.match(r"^[\d\-A-Z/ ]*\d[A-Z]?\s+(.*)$", b.get("address", ""))
+        st = _norm_street(m.group(1)) if m else None
+        k = len(ring); mids = [((ring[i][0] + ring[(i + 1) % k][0]) / 2, (ring[i][1] + ring[(i + 1) % k][1]) / 2) for i in range(k)]
+        long_ = [math.dist(ring[i], ring[(i + 1) % k]) > 2 for i in range(k)]
+        ds = [dist(p, st) if long_[i] else 1e9 for i, p in enumerate(mids)] if st else [1e9] * k
+        if min(ds) > 60: ds = [dist(p, None) if long_[i] else 1e9 for i, p in enumerate(mids)]
+        if min(ds) > 60: continue
+        tot += 1; ok += ds[b["front_edge"]] <= min(ds) + 3
+    return ok, tot
+
 def main(d):
-    err = []; warn = []; names = collections.Counter(); seen = set(); n = 0
+    err = []; warn = []; names = collections.Counter(); seen = set(); n = 0; small = []; fronts = []
     cells = {os.path.basename(f)[:-5]: f for f in glob.glob(os.path.join(ROOT, "dist/data/salem/cells/*.json"))}
     files = sorted(f for f in glob.glob(os.path.join(d, "CELL_*.json")))
     if not files: err.append(f"no CELL_*.json files in {d}")
@@ -37,7 +92,8 @@ def main(d):
                 if k not in FIELDS: err.append(f"{at}: unknown field {k}")
             for k, (lo, hi) in NUM.items():
                 if k in b and not (isinstance(b[k], (int, float)) and lo <= b[k] <= hi): err.append(f"{at}: {k}={b[k]!r} out of range {lo}..{hi}")
-            for k, s in (("roof", ROOF), ("wall", WALL), ("use", USE)):
+            if "address" in b and not ADDR.match(str(b["address"])): err.append(f"{at}: address {b['address']!r} is not 'NUM[-NUM] STREET' (keep ranges as 164-178)")
+            for k, s in (("roof", ROOF), ("wall", WALL), ("use", USE), ("style", STYLE), ("form", FORM)):
                 if k in b and b[k] not in s: err.append(f"{at}: {k}={b[k]!r} not in {sorted(s)}")
             if "roof_hex" in b and not re.fullmatch(r"#[0-9a-f]{6}", str(b["roof_hex"])): err.append(f"{at}: roof_hex must be #rrggbb lowercase")
             if "eave_m" in b and "height_m" in b and b["eave_m"] > b["height_m"]: err.append(f"{at}: eave_m above height_m")
@@ -61,10 +117,21 @@ def main(d):
                 if k not in b: err.append(f"{at}: prov for absent field {k}")
                 elif not PROV.match(str(v)): err.append(f"{at}: prov {k}={v!r} must be measured|recorded|estimated:<source>")
             if b.get("historic_name"): names[(b["historic_name"], b.get("mhc_id"))] += 1
+            area = abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
+            if area < 40 and b.get("stories", 0) >= 2: small.append(at)
+            if isinstance(b.get("front_edge"), int) and 0 <= b["front_edge"] < len(ring): fronts.append((cid, ring, b))
+    if len(small) > 25:
+        err.append(f"{len(small)} footprints under 40 m2 carry stories >= 2 (parcel values copied onto garages/sheds?), e.g. {small[:3]}")
+    if fronts:
+        ok, tot = front_agreement(fronts, cells)
+        print(f"front_edge faces the address street (or nearest road) within 3 m: {ok}/{tot} = {ok / max(tot, 1):.1%}")
+        if tot and ok / tot < 0.85: err.append(f"front_edge agreement {ok / tot:.1%} is below 85%; pick the edge nearest the address street in our road lines")
     for (nm, mid), c in names.items():
         if c > 1: err.append(f"historic_name {nm!r} (mhc_id {mid}) on {c} buildings: one structure per record")
     print(f"{len(files)} files, {n} buildings, {len(err)} errors")
-    for e in err[:200]: print("ERROR", e)
+    kinds = collections.Counter(re.sub(r"'[^']*'|[\d.]+", "#", e.split(": ", 1)[-1])[:60] for e in err)
+    for k, c in kinds.most_common(): print(f"  {c:6d} x {k}")
+    for e in sorted(err, key=lambda e: not e[:1].isdigit() and not e.startswith("front_edge agreement"))[:200]: print("ERROR", e)
     return 1 if err else 0
 
 if __name__ == "__main__":
