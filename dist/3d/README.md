@@ -36,6 +36,7 @@ A separate, real-3D renderer for the Salem map. It lives beside the Canvas 2D pr
 | `sky.js` | Persistent clock, weather, sky dome, precipitation, lamp and window lighting. |
 | `main.js` | Scene, cell streaming, input (keyboard, mouse, touch joystick), 2D collision, HUD, quality presets. |
 | `pbr.js` | High/Ultra photo materials: loads `assets/tex/pbr/`, builds MeshStandardMaterial twins brightness-matched to the canvas textures, swaps them in place on quality change. Façades keep the window atlas and add world-space brick/clapboard detail on wall pixels only. |
+| `ground.js` | High/Ultra aerial ground maps (`assets/ground/`, MassGIS 2025): streams per-cell maps into a 7 × 7 texture array indexed by world position and patches the road, sidewalk and terrain twins (brick where the photo is brick, paved frontage where grass used to be, road-wear brightness). |
 | `post.js` | Ultra post chain (MSAA, GTAO, bloom, output) and the live sky environment map (PMREM of the dome every 1.5 s) used from Medium up. |
 | `vendor/` | three.js r180 (MIT), vendored so nothing loads from a CDN. |
 

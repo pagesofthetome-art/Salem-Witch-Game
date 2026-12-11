@@ -7,6 +7,7 @@ import { assetURL } from "./assets.js";
 import { createCharacterSystem } from "./characters.js";
 import { createPost } from "./post.js";
 import { loadPBR, createPBR } from "./pbr.js";
+import { createGroundMaps } from "./ground.js";
 
 const $ = id => document.getElementById(id);
 const WALK = 1.35, JOG = 2.7, EYE = 1.62, RADIUS = 0.35;
@@ -97,6 +98,7 @@ function applyQuality() {
   }
   post.setEnabled(state.quality === "ultra");
   state.pbr?.setEnabled(state.quality === "high" || state.quality === "ultra");   // photo PBR twins (pbr.js)
+  if (state.pbr?.enabled && state.ground) for (const c of state.cells.values()) state.ground.bind(c.gx, c.gy);
   if (state.sky) post.setEnvironment(state.quality !== "low", state.sky.dome);
   camera.far = q.fog[1] + 30; camera.updateProjectionMatrix();
   if (state.mats) for (const t of Object.values(state.mats.tex)) { t.anisotropy = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
@@ -175,6 +177,7 @@ function buildOne() {
   const own = job.cell.terrain, H = (x, z) => heightAt(x, z, own);
   const built = buildCell(job.cell, job.cx, job.cy, state.mats, state.data.boundary, H, { stride: wantedStride(job.cx, job.cy), sea: state.data.sea, quality: buildQuality(), cell: job.cell });
   built.gx = job.cx; built.gy = job.cy;
+  if (state.pbr?.enabled) state.ground?.bind(job.cx, job.cy);
   state.cells.set(job.k, built); scene.add(built.group);
 }
 
@@ -464,7 +467,10 @@ async function boot() {
     state.mats = makeMaterials(1);
     state.sky = new Sky(scene, state.quality); state.sky.attach(state.mats, [outside.material, ...avatar.children.map(m => m.material)]);
     const sets = await pbrMaps;
-    if (sets) state.pbr = createPBR({ mats: state.mats, sky: state.sky, scene, sets, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+    // Aerial ground maps (MassGIS 2025) for High/Ultra paving: brick sidewalks, paved frontage, road wear.
+    state.ground = createGroundMaps(renderer, assetURL);
+    const groundIndex = await state.ground.ready;
+    if (sets) state.pbr = createPBR({ mats: state.mats, sky: state.sky, scene, sets, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), ground: groundIndex ? state.ground : null });
     state.chars = createCharacterSystem({
       scene, camera, avatar, state, $, setStatus, WALK, JOG, EYE, heightAt, surfaceLift,
       waterAt, insideBuilding, pushOut, move, assetURL, mobile: MOBILE, cellIndex, cellKey

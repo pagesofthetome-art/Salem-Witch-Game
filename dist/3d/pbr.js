@@ -6,6 +6,7 @@
 // matched to the canvas texture it replaces, so the tone signed off in round 2 carries over.
 import * as THREE from "three";
 import { makeFacadeAtlasPBR } from "./buildings.js";
+import { groundShader } from "./ground.js";
 
 const NAMES = ["asphalt", "concrete", "granite", "grass", "pavers", "slate", "brick", "siding"];
 
@@ -118,15 +119,22 @@ function facade(lam, set, oldAtlas, mode, anisotropy) {
 
 // Build the twins, register them with the sky exactly like their Lambert originals, and return a
 // switch that swaps every built mesh (and the shared `mats` slots used by future cells).
-export function createPBR({ mats, sky, scene, sets, anisotropy = 4 }) {
+export function createPBR({ mats, sky, scene, sets, anisotropy = 4, ground = null }) {
   const pairs = [];
   const add = (holder, key, std) => { if (holder?.[key] && std) pairs.push({ holder, key, lam: holder[key], std }); };
   const S = sets;
-  add(mats, "ground", surface(mats.ground, S.asphalt, 5, 0.8));
-  add(mats, "roadEdge", surface(mats.roadEdge, S.asphalt, 5, 0.8));
-  add(mats, "sidewalks", surface(mats.sidewalks, S.concrete, 4, 1));
+  // Aerial ground maps (ground.js): staged before sky registration so the sky's weather edits chain on.
+  const aerial = (m, kind) => {
+    if (!ground) return m;
+    const g = groundShader(kind, { pc: S.concrete.c, pn: S.concrete.n, bc: S.pavers.c, bn: S.pavers.n, pt: S.concrete.tile[0], bt: S.pavers.tile[0] }, ground.uniforms);
+    m.userData.salemPreCompile = g.pre; m.userData.salemPreKey = g.key;
+    return m;
+  };
+  add(mats, "ground", aerial(surface(mats.ground, S.asphalt, 5, 0.8), "road"));
+  add(mats, "roadEdge", aerial(surface(mats.roadEdge, S.asphalt, 5, 0.8), "road"));
+  add(mats, "sidewalks", aerial(surface(mats.sidewalks, S.concrete, 4, 1), "sidewalk"));
   add(mats, "curb", surface(mats.curb, S.granite, 4, 1));
-  add(mats, "terrain", surface(mats.terrain, { ...S.grass, tile: [2.2, 2.2] }, 8, 1));
+  add(mats, "terrain", aerial(surface(mats.terrain, { ...S.grass, tile: [2.2, 2.2] }, 8, 1), "terrain"));
   add(mats, "roofs", surface(mats.roofs, S.slate, 6, 1));
   add(mats, "walls", facade(mats.walls, S.siding, mats.tex.facade, "siding", anisotropy));
   add(mats, "wallsBrick", facade(mats.wallsBrick, S.brick, mats.tex.brick, "brick", anisotropy));
