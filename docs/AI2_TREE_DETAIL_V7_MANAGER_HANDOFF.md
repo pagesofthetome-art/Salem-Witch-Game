@@ -1,5 +1,13 @@
 # Salem Natural Assets — AI 2 Manager Handoff
 
+## Superseding manager decision — T8 work order (2026-12-11)
+
+The review and work order in `TREES_V7_REVIEW_AND_T8_WORK_ORDER_2026-12-11.md` supersedes the five open questions later in this document. The project is desktop-first; Windows Electron on the owner's Shadow PC is the Ultra/Epic reference. AI 2 owns `dist/3d/treeRender.js`, tree prototypes, capture spots, and Playwright instrumentation. The maintainer owns `main.js`, `meshes.js`, the cell/camera/tier hook, and Shadow PC performance captures. Do not edit `main.js`, `meshes.js`, or `sky.js`.
+
+Before PR #21 is merged, address R1–R5: isolate V7 materials from shared `mats.trees`; align the cache with the architecture/family/variant/LOD key and add safe LRU disposal; use 16-bit indices when possible; measure all species × variants × LODs; and state accurately that V7 far geometry is a plain plane with no billboard shader. Then build T8 on `ai/trees-v8` (stack it on `ai/trees-v7` while #21 remains open). Desktop tiers, continuous day-of-year phenology, winter silhouettes, hero detail, and the Shadow PC proof requirements are in the incoming work order and the updated V7 handoff.
+
+The earlier standalone Blender sheet is not art-quality evidence. It was poorly framed and exposed current geometry defects, so do not present it as the game's appearance. Use integrated browser/Electron rendering for art review.
+
 **Prepared:** 2026-12-11  
 **Contributor lane:** AI 2 — trees and natural-material assets  
 **Current task:** Salem tree-detail rebuild, V7  

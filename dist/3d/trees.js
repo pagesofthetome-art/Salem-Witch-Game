@@ -9,8 +9,7 @@
 // aerial (18e-YIZo_8JHn5lKeRCH-YkgbqwQaagw-, medium confidence; checked against the aerial).
 // One vertex-colour mesh is merged per cell to preserve the old tree draw-call count.
 import * as THREE from "three";
-import { installFoliageScatterV7 } from "./tree-detail-v7.js";
-export { TREE_DETAIL_CONTRACT_V7, TREE_SPECIES_CATALOG_V7, TREE_MODEL_VARIANTS_V7, resolveTreeAssetV7, buildTreePrototypeV7, selectTreeLodV7, treeInstanceMatrixV7, createTreeMaterialsV7, setTreeSeasonV7, treeImpostorFrameV7, loadTreeImpostorTextureV7 } from "./tree-detail-v7.js";
+export { TREE_DETAIL_CONTRACT_V7, TREE_SPECIES_CATALOG_V7, TREE_MODEL_VARIANTS_V7, resolveTreeAssetV7, buildTreePrototypeV7, acquireTreePrototypeV7, releaseTreePrototypeV7, setTreePrototypeCacheLimitV7, treePrototypeCacheStatsV7, clearTreePrototypeCacheV7, selectTreeLodV7, treeInstanceMatrixV7, treeInstanceTintV7, createTreeMaterialsV7, setTreeSeasonV7, treeImpostorFrameV7, loadTreeImpostorTextureV7 } from "./tree-detail-v7.js";
 
 const CROWN = {           // summer canopy, within the round-2 palette (#4f6b36-#6f8a4a, slightly wider for ornamentals)
   maple: [0x5a7a3e, 0x648443, 0x6e8a4a],
@@ -146,7 +145,6 @@ export function buildTreeKit(group, trees, H, mats, opts = {}) {
     return false;
   }
   if (!mats?.trees) return false;
-  installFoliageScatterV7(mats.trees);
   const position = new Float32Writer(), color = new Float32Writer(), foliage = new Float32Writer(), scratchColor = new THREE.Color();
   let triangles = 0, omittedInFootprint = 0;
   for (const tree of trees) {

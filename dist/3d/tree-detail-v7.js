@@ -18,7 +18,7 @@ export const TREE_DETAIL_CONTRACT_V7 = Object.freeze({
   levels: Object.freeze({
     near: Object.freeze({ maxDistanceMeters: 25, triangleCeiling: 15000, cards: "crossed alpha-tested clusters", branches: "trunk + 4 woody levels" }),
     mid: Object.freeze({ maxDistanceMeters: 100, triangleCeiling: 2000, cards: "reduced crossed clusters", branches: "trunk + 3 woody levels" }),
-    far: Object.freeze({ triangleCeiling: 200, geometry: "camera-facing two-triangle quad", representation: "8-view species/family impostor" })
+    far: Object.freeze({ triangleCeiling: 200, geometry: "plain two-triangle plane; not camera-facing", representation: "8-view atlas contract; billboard shader pending" })
   }),
   seasonUniform: "salemSeason: 0 winter bare, 1 spring, 2 summer, 3 autumn",
   provenance: "GIS common_name is the species label when present; all crown size, branch structure and variants are procedural estimates."
@@ -71,6 +71,12 @@ export function resolveTreeAssetV7(tree = {}) {
   });
 }
 
+export function treeInstanceTintV7(profileOrTree = {}) {
+  const profile=profileOrTree?.architecture ? profileOrTree : resolveTreeAssetV7(profileOrTree);
+  const bark=barkBaseForSpecies(profile), shade=.94+(hash32(profile.key+"|leaf-hue-v7")%13)/100;
+  return Object.freeze({ bark:Object.freeze(bark.slice()), foliage:Object.freeze([shade,shade,Math.min(1,shade+.035)]) });
+}
+
 const V = {
   add: (a,b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]],
   sub: (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]],
@@ -81,6 +87,66 @@ const V = {
   lerp: (a,b,t) => [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
 };
 const MODEL_CACHE = new Map();
+let modelCacheLimit = 96;
+let modelCacheBytes = 0;
+function geometryBytes(prototype) {
+  let bytes=0;
+  for(const geometry of [prototype?.branches,prototype?.foliage,prototype?.impostor]) {
+    if(!geometry) continue;
+    for(const attribute of Object.values(geometry.attributes)) bytes+=attribute.array.byteLength;
+    if(geometry.index) bytes+=geometry.index.array.byteLength;
+  }
+  return bytes;
+}
+function disposePrototype(prototype) {
+  prototype?.branches?.dispose(); prototype?.foliage?.dispose(); prototype?.impostor?.dispose();
+}
+function trimModelCache() {
+  if(MODEL_CACHE.size<=modelCacheLimit) return;
+  for(const [key,entry] of MODEL_CACHE) {
+    if(MODEL_CACHE.size<=modelCacheLimit) break;
+    if(entry.references>0) continue;
+    MODEL_CACHE.delete(key); modelCacheBytes-=entry.bytes; disposePrototype(entry.prototype);
+  }
+}
+export function setTreePrototypeCacheLimitV7(limit) {
+  const next=Math.max(1,Math.floor(Number(limit)||1));
+  modelCacheLimit=next; trimModelCache(); return modelCacheLimit;
+}
+export function treePrototypeCacheStatsV7() {
+  let pinned=0;
+  for(const entry of MODEL_CACHE.values()) if(entry.references>0) pinned++;
+  return Object.freeze({ entries:MODEL_CACHE.size, bytes:modelCacheBytes, pinned, limit:modelCacheLimit });
+}
+export function clearTreePrototypeCacheV7() {
+  for(const [key,entry] of MODEL_CACHE) {
+    if(entry.references>0) continue;
+    MODEL_CACHE.delete(key); modelCacheBytes-=entry.bytes; disposePrototype(entry.prototype);
+  }
+  return treePrototypeCacheStatsV7();
+}
+function cacheKey(profile, variantIndex, level) { return `${profile.architecture}/${profile.leafFamily}/${variantIndex}/${level}`; }
+function getOrBuildPrototype(profile, variantIndex, level, acquire=false) {
+  const key=cacheKey(profile,variantIndex,level), cached=MODEL_CACHE.get(key);
+  if(cached) { MODEL_CACHE.delete(key); MODEL_CACHE.set(key,cached); if(acquire) cached.references++; return cached; }
+  const impostorKey=IMPOSTOR_BY_ARCHITECTURE[profile.architecture]||"broad-maple";
+  const prototype=level==="far" ? Object.freeze({ branches:null, foliage:null, impostor:buildFarImpostor({ ...profile, impostorKey }), triangleCount:2, branchTriangles:0, foliageTriangles:0, level:"far", variantIndex, impostorKey, sharingKey:key, isEstimated:true }) : buildDetailed(profile,variantIndex,level);
+  const bytes=geometryBytes(prototype), entry={ prototype, bytes, references:acquire?1:0 };
+  MODEL_CACHE.set(key,entry); modelCacheBytes+=bytes; trimModelCache(); return entry;
+}
+export function acquireTreePrototypeV7(profileOrTree, variantIndex, level="near") {
+  const profile=typeof profileOrTree==="string" ? TREE_SPECIES_CATALOG_V7.find(p=>p.key===profileOrTree) : (profileOrTree?.key ? profileOrTree : resolveTreeAssetV7(profileOrTree || {}));
+  if(!profile) return null;
+  const vi=Number.isInteger(variantIndex)?Math.max(0,Math.min(TREE_MODEL_VARIANTS_V7.length-1,variantIndex)):(profile.variantIndex||0);
+  const entry=getOrBuildPrototype(profile,vi,level,true);
+  return entry.prototype;
+}
+export function releaseTreePrototypeV7(prototype) {
+  if(!prototype?.sharingKey) return false;
+  const entry=MODEL_CACHE.get(prototype.sharingKey);
+  if(!entry || entry.prototype!==prototype || entry.references<=0) return false;
+  entry.references--; trimModelCache(); return true;
+}
 const LEVELS = Object.freeze({
   near: Object.freeze({ primaries: 8, depth: 4, childCount: 3, radial: 7, clustersPerTip: 2, curvedSegments: 2 }),
   mid: Object.freeze({ primaries: 5, depth: 3, childCount: 2, radial: 5, clustersPerTip: 1, curvedSegments: 2 })
@@ -116,7 +182,10 @@ class IndexWriter {
     if(needed>this.data.length) { let size=this.data.length; while(size<needed) size*=2; const next=new Uint32Array(size); next.set(this.data); this.data=next; }
     this.data.set(values,this.length); this.length=needed;
   }
-  finish() { return this.data.slice(0,this.length); }
+  finish(vertexCount) {
+    const values=this.data.subarray(0,this.length);
+    return vertexCount <= 65536 ? new Uint16Array(values) : new Uint32Array(values);
+  }
 }
 function newWriter() { return { p:new TypedWriter(3), c:new TypedWriter(3), uv:new TypedWriter(2), foliage:new TypedWriter(1), indices:new IndexWriter() }; }
 function addVertex(w, p, color, uv, foliage) {
@@ -132,7 +201,7 @@ function makeGeometry(w, hasUv) {
   g.setAttribute("color", new THREE.BufferAttribute(w.c.finish(), 3));
   g.setAttribute("salemFoliage", new THREE.BufferAttribute(w.foliage.finish(), 1));
   if (hasUv) g.setAttribute("uv", new THREE.BufferAttribute(w.uv.finish(), 2));
-  if (w.indices.length) g.setIndex(new THREE.BufferAttribute(w.indices.finish(),1));
+  if (w.indices.length) g.setIndex(new THREE.BufferAttribute(w.indices.finish(w.p.count),1));
   g.computeVertexNormals(); g.computeBoundingSphere();
   g.userData.triangleCount = w.indices.length ? w.indices.length / 3 : w.p.count / 3;
   return g;
@@ -199,8 +268,10 @@ function buildFarImpostor(profile) {
 }
 function buildDetailed(profile, variantIndex, level) {
   const cfg=LEVELS[level], variant=TREE_MODEL_VARIANTS_V7[variantIndex] || TREE_MODEL_VARIANTS_V7[0];
-  const rng=seeded(hash32(profile.key+"|"+variantIndex+"|"+level)), bark=newWriter(), leaves=newWriter();
-  const barkColor=barkBaseForSpecies(profile);
+  const sharedKey=cacheKey(profile,variantIndex,level);
+  const rng=seeded(hash32(sharedKey)), bark=newWriter(), leaves=newWriter();
+  // Keep topology reusable across species. Species color is applied at instance time.
+  const barkColor=[1,1,1];
   const shape=branchProfile(profile.architecture,variant), primaryCount=Math.max(4,shape.primary+cfg.primaries-8);
   const trunkTop=Math.max(.48,shape.base+.18);
   if(profile.architecture!=="shrub") {
@@ -254,19 +325,15 @@ function buildDetailed(profile, variantIndex, level) {
   leafGeometry.userData.triangleCount=leaves.indices.length/3;
   const total=branchGeometry.userData.triangleCount+leafGeometry.userData.triangleCount;
   branchGeometry.userData.detailLevel=level; leafGeometry.userData.detailLevel=level;
-  branchGeometry.userData.speciesKey=profile.key; leafGeometry.userData.speciesKey=profile.key;
-  return Object.freeze({ branches:branchGeometry, foliage:leafGeometry, impostor:null, triangleCount:total, branchTriangles:branchGeometry.userData.triangleCount, foliageTriangles:leafGeometry.userData.triangleCount, level, variantIndex, sharingKey:profile.key+"/"+variantIndex+"/"+level, isEstimated:true });
+  branchGeometry.userData.architecture=profile.architecture; leafGeometry.userData.leafFamily=profile.leafFamily;
+  return Object.freeze({ branches:branchGeometry, foliage:leafGeometry, impostor:null, triangleCount:total, branchTriangles:branchGeometry.userData.triangleCount, foliageTriangles:leafGeometry.userData.triangleCount, level, variantIndex, sharingKey:sharedKey, architecture:profile.architecture, leafFamily:profile.leafFamily, isEstimated:true });
 }
 
 export function buildTreePrototypeV7(profileOrTree, variantIndex, level="near") {
   const profile=typeof profileOrTree==="string" ? TREE_SPECIES_CATALOG_V7.find(p=>p.key===profileOrTree) : (profileOrTree?.key ? profileOrTree : resolveTreeAssetV7(profileOrTree || {}));
   if(!profile) return null;
   const vi=Number.isInteger(variantIndex)?Math.max(0,Math.min(TREE_MODEL_VARIANTS_V7.length-1,variantIndex)):(profile.variantIndex||0);
-  const key=profile.key+"/"+vi+"/"+level;
-  if(MODEL_CACHE.has(key)) return MODEL_CACHE.get(key);
-  const result=level==="far" ? Object.freeze({ branches:null, foliage:null, impostor:buildFarImpostor({ ...profile, impostorKey:IMPOSTOR_BY_ARCHITECTURE[profile.architecture]||"broad-maple" }), triangleCount:2, branchTriangles:0, foliageTriangles:0, level:"far", variantIndex:vi, impostorKey:IMPOSTOR_BY_ARCHITECTURE[profile.architecture]||"broad-maple", sharingKey:key, isEstimated:true }) : buildDetailed(profile,vi,level);
-  MODEL_CACHE.set(key,result);
-  return result;
+  return getOrBuildPrototype(profile,vi,level).prototype;
 }
 
 export function selectTreeLodV7(distanceMeters) {

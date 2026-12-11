@@ -1,89 +1,82 @@
-# AI 2 — Tree Detail V7 Handoff
+# AI 2 — Salem Tree Detail V7 Handoff
 
 Date: 2026-12-11  
 Branch: `ai/trees-v7`  
-Base required by the manager: `claude/eager-bardeen-dom8s4`  
-Starting commit: `6724f3deef4c593eefb547c8984ef1295a69ffab` (rebased from initial branch point `17d7faead57d64627d185bc14a7716e6720b7878`)
+Pull request: [#21](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21)  
+Base: `claude/eager-bardeen-dom8s4`
 
-## Purpose
+## Current state and boundaries
 
-This branch replaces the failed V6 direction with compact tree-detail building blocks intended for the integrated Salem renderer. It keeps the round-2 tree builder seam and its building-footprint handling, preserves the built-in Low tier, and adds reusable species profiles, silhouettes, LOD prototypes, foliage atlases, and an impostor contract.
+V7 is a dormant tree asset/prototype layer. The active city renderer still uses the round-2 tree path until the separate `dist/3d/treeRender.js` module is integrated. The existing `buildTreeKit(group, trees, H, mats, opts)` seam, building-footprint filtering, merged cell path, and built-in Low fallback remain in place. V7 prototype limits are not scene or device performance measurements.
 
-V6 was not suitable for integration: the manager measured 18M High-tier triangles, about 3.8 GB heap, a 90-second load, and a 0-fps HUD. This pass explicitly avoids shipping hero meshes or per-tree interaction records.
+The manager's new target is desktop-first. The Windows Electron build on the owner's Shadow PC is the reference for Ultra/Epic visual and performance review. The maintainer owns `main.js`, `meshes.js`, and the hook that passes cells, camera updates, and the actual tier. AI 2 owns the tree renderer, prototypes, capture spots, and Playwright instrumentation. Do not edit `main.js`, `meshes.js`, or `sky.js` in this lane.
 
-## What changed
+## PR #21 review fixes
 
-- `dist/3d/tree-detail-v7.js` defines 45 GIS-label species profiles, 15 deterministic silhouette variants, three reusable detail levels, instancing transforms, distance selection, impostor frame selection, tree materials, seasonal uniforms, and chained foliage/back-light shader behavior.
-- `dist/3d/trees.js` is rebased on the current round-2 builder. It keeps `buildTreeKit(group, trees, H, mats, opts)`, building-footprint pruning, Low fallback behavior, and the merged-per-cell renderer path. Its per-vertex buffers use growable typed arrays and its existing material hook chains through `sky.js`'s `onBeforeCompile` and program cache key.
-- `dist/3d/assets/trees/v7/` contains eight family atlases (color, normal, and transmission) and five 8-view impostor atlases. Transmission values are sampled by the foliage scatter shader; winter season can discard leaf cards while leaving branch geometry.
-- `dist/3d/tools/bake_tree_atlases_v7.py` reproduces the atlas and impostor bakes from offline project hero GLBs. Those GLBs and Blender renders are not in this branch.
-- `dist/3d/tools/measure_tree_detail_v7.mjs` prints reproducible prototype triangle counts, validates typed-array geometry/index bounds, checks all catalog labels, and reports the contract's LOD cutoffs.
+- **R1 — shared material isolation:** `trees.js` no longer installs the V7 shader on shared `mats.trees`. Round-2 and Low fallback materials are unchanged. V7 shader hooks are applied only by `createTreeMaterialsV7` to V7-owned materials.
+- **R2 — shared cache:** cache keys are `architecture/leafFamily/variantIndex/lod`; topology generation is seeded from that key and bark/leaf hue is supplied per instance with `treeInstanceTintV7`. The prototype cache is LRU, has a configurable limit, reports geometry bytes, and exposes acquire/release/clear APIs. Pinned prototypes are not evicted.
+- **R3 — index width:** prototypes use 16-bit indices when vertex count permits and 32-bit indices only when required.
+- **R4 — full catalogue measurement:** `tools/measure_tree_detail_v7.mjs` visits every species × variant × detail level, checks index type and bounds, and reports unique keys, geometry bytes, cache peak, and maxima.
+- **R5 — far geometry clarification:** the current far prototype is a plain two-triangle plane. It is not yet camera-facing and has no impostor frame-selection shader. Those belong to T8's runtime renderer.
 
-## Prototype measurement
+## Prototype measurements
 
-These are code-level prototype measurements, not `salem3d.renderer.info` scene or device measurements. The tool ran on 11 architecture profiles × 15 variants = 165 pairs at all three LODs. Species profiles with the same architecture use the same topology rules; the individual profile key changes their deterministic branch realization.
+These are code-level prototype measurements, not `renderer.info` scene data or Shadow PC profiling. The checked command visited 45 species × 15 variants × 3 levels (2,025 requests), resolving all 45 species labels. Shared geometry reduced the catalogue to 495 unique cache keys.
 
-| Detail | Measured maximum | Contract ceiling | Status |
+| Detail | Maximum triangles | Ceiling | Status |
 |---|---:|---:|---|
-| Near | 13,210 triangles | 15,000 | Pass |
-| Mid | 1,246 triangles | 2,000 | Pass |
-| Far | 2 triangles | 200 | Pass |
+| Near | 13,210 | 15,000 | Pass |
+| Mid | 1,246 | 2,000 | Pass |
+| Far | 2 | 200 | Pass |
 
-The measured maximum geometry attribute/index storage for one prototype was about 730 KiB near, 64 KiB mid, and 156 bytes far. The complete texture set is about 30.5 MiB of uncompressed texels before mipmaps (about 40.7 MiB with a full mip chain). This is an asset estimate, not a measured device allocation, and excludes renderer objects, instance matrices, shadows, or other scene memory. Threshold helper returns near through 25 m, mid through 100 m, and far beyond 100 m.
+The full set of unique prototype geometry totals 75,576,228 bytes if all 495 keys are retained. With the measurement tool's 96-entry LRU cap, peak cached geometry was 16,535,712 bytes. These counts include typed geometry buffers only, not textures, instance data, GPU alignment, shadows, or renderer allocations. The texture set's prior RGBA8 estimate is 30.5 MiB before mipmaps and 40.7 MiB with a full mip chain; it is not a device measurement.
 
-**Not measured in this environment:** Low/Medium/High whole-scene triangles, draw calls, heap delta, load time, device frame rate, or the manager's required in-game screenshots. The branch was not run in an integrated browser scene. The maintainer must run the Essex St spawn measurement table and capture street eye-level, close tree, park, aerial, summer, and winter-with-snow views before acceptance.
+## Desktop tree budgets
 
-## Integration boundary
+Starting limits for tree system only; maintainer measures at Essex/Gedney spawn after all cells load and retunes against Shadow PC results.
 
-The V7 prototypes and materials are exposed for the scene owner, but the existing `buildTreeKit` does not yet switch the active city to per-tree runtime instancing/LOD. That requires the maintainer's camera/cell owner to build shared instance buckets and update visibility from camera distance. The V7 helpers are lazy; do not prebuild every species × variant × LOD on startup. Reuse a prototype for all matching instances and release cell-owned instance meshes when a cell unloads.
+| Tier | LOD distances (m) | Tree triangles drawn | Tree draw calls | Tree GPU memory | Added load | Frame target |
+|---|---|---:|---:|---:|---:|---|
+| Low | built-in trees | unchanged | unchanged | unchanged | unchanged | unchanged |
+| Medium | near 15, mid 60, impostor beyond | ≤150k | ≤12 | ≤64 MB | ≤+1 s | as today |
+| High | near 25, mid 100, impostor beyond | ≤500k | ≤30 | ≤160 MB | ≤+2 s | 60 fps desktop browser |
+| Ultra | hero 10, near 40, mid 150, impostor to 700 | ≤1.5M | ≤60 | ≤400 MB | ≤+3 s | 60 fps Shadow PC |
+| Epic (PC) | hero 15, near 60, mid 250, impostor to 1,350 | ≤3M | ≤80 | ≤800 MB | ≤+5 s to playable | 60 fps Shadow PC |
 
-Suggested hooks:
+Per-prototype ceilings: hero ≤150k triangles (max 3 nearby; Epic max 4); near ≤15k on Medium/High and ≤40k on Ultra/Epic; mid ≤2k on Medium/High and ≤5k on Ultra/Epic; far impostor 2 triangles. Keep tier thresholds and cache caps together in `TREE_TIERS` in `treeRender.js`, not scattered literals. Medium/High do not use hero geometry.
 
-1. Resolve each GIS `common_name` with `resolveTreeAssetV7(record)`.
-2. Select the active representation from `selectTreeLodV7(cameraDistance)`; share prototypes returned by `buildTreePrototypeV7(profile, variantIndex, level)`.
-3. Use the `bark` material for branch geometry and `foliage[profile.leafFamily]` for leaf-card geometry. Far planes use `loadTreeImpostorTextureV7(profile.impostorKey)` plus the UV tile from `treeImpostorFrameV7(...)`.
-4. Place each instance with `treeInstanceMatrixV7(record, profile, H(x,z), height, radius)`.
-5. Once AI 1 exposes the sky season, call `setTreeSeasonV7` for the shared tree materials. This branch does not edit `sky.js`; the PR asks AI 1/maintainer to expose `sky.season` or day-of-year.
+## T8 runtime renderer assignment
 
-The V7 material hook chains any existing `onBeforeCompile` hook and custom program cache key before adding the Salem foliage season and scattering code. `sky.register` is called before the V7 hook for new materials. The current tree material remains supported for the round-2 mesh path.
+Implement `dist/3d/treeRender.js` as `TreeRenderer({ scene, sky, tier, H })` with `addCell`, `removeCell`, `update`, `setTier`, `stats`, and `dispose`. Low must not use this renderer. The maintainer supplies the integration hook and actual tier.
 
-## Visual / asset notes
+- Batch one `InstancedMesh` per prototype/material; bucket by LOD and update only after camera motion >2 m or every few frames.
+- Use ±10% LOD hysteresis and ~0.5 s dither cross-fades. Use alpha-to-coverage on Ultra/Epic where MSAA is enabled.
+- For impostors, billboard in the vertex shader and choose one of 8 views per instance in the shader. Cross-fade with mid geometry.
+- Hero shadows cast from near; near casts from mid; impostors cast no shadows beyond 250 m.
+- Build hero/near prototypes in a Web Worker with transferable typed arrays; avoid main-thread stalls over 16 ms.
+- Register V7 materials with `sky.register`; derive continuous leaf-out, autumn tint, and leaf-drop from `sky.cal.doy`, with species phenology offsets. Guard until `sky.cal` exists. Read snow/wetness/wind from the existing `sky` object; do not edit `sky.js`.
+- Add three-layer wind deformation (trunk sway, branch bob, leaf flutter) using `sky.cur.wind` and `windDir`.
+- Keep lower tiers within the budget table; cache caps are tier-specific and configurable.
 
-- Leaf atlases: palmate, lobed, and oval families are rendered from the internal Sugar Maple, London Plane, and Callery Pear hero meshes. Compound, heart, needle, fan, and narrow families are original procedural card art.
-- Far impostors: Sugar Maple, Red Maple, Norway Maple, London Plane, and Callery Pear hero meshes; architectural fallbacks map the rest of the catalog to these reusable silhouettes.
-- Files stay at or below 768×768 for leaf color, 512×512 for normals, 256×256 for transmission, and 512×256 for impostors. This keeps the complete RGBA texture set near 40.7 MiB including a full mip chain. The assets are muted olive/ochre so the renderer's weather, fog, and light can carry the Salem mood.
-- The bark generator uses a stable subdued color variation per species, subtle vertical/grain breakup, and darkens toward branch tips. Exposed root spokes are not added; only a short buried flare is generated.
-- The GIS point and `common_name` are factual inputs. Botanical interpretation is explicitly unresolved where the source label is generic; crown size, branch architecture, scale, and silhouette are procedural estimates.
+### Fidelity priorities
 
-## Explicitly out of scope
+The current procedurally generated prototypes still need visual quality work; the previous isolated Blender preview is not acceptance proof. Validate the geometry in the integrated WebGL/Electron renderer. Improve the crown-to-trunk proportions, visible branch depth, trunk and root mass, leaf density, and texture scale before treating the work as art-ready.
 
-No harvesting, branch collection, felling, damage, leaf cleanup, inventory, regrowth, persistence, interaction manifests, ground planes, water, sky changes, or vendor Three.js files are added. The ground/terrain owner remains responsible for `H(x,z)` and the sky owner for season/weather.
+- Summer near and mid: leaves should be at least 60% of triangles. Mid should contain at least 400 cluster cards, or 1,000 on Ultra/Epic; reduce mid woody levels beyond two.
+- Pine/yew need central leaders, whorled tiers, and needle sprays. Willow needs hanging curtain strands.
+- Winter needs attractive bare branch silhouettes at every LOD, a bare-twig card atlas for mid/far, and snow on upward-facing branches when `sky.snow > 0.3`. Far winter impostors must also be bare.
+- Build 16-view or octahedral impostors with color, normal, and depth; one per architecture, ideally per species for the ten most common GIS labels. Keep atlas sizes tier-scaled as detailed in the manager work order.
+- Use licensed CC0 bark sets from ambientCG with the license beside the assets; birch bark needs pale lenticels and London plane bark mottling.
+- Seasonal targets: red maple turns early red; sugar maple orange in October; Norway maple yellow in November; oaks russet late (pin oak retains dead leaves); ginkgo turns yellow then drops; Callery pear turns red late; honey locust yellows early. Spring blossoms: cherry, pear, crabapple, redbud, April–May.
 
-## Review checklist for maintainer
+## Rendering proof and capture tooling
 
-- [ ] Confirm `sky.season`/day-of-year integration and set the V7 season uniform.
-- [ ] Connect the detail prototypes to camera-distance runtime instance buckets; keep the current Low fallback.
-- [ ] Verify the `assets.js` URL resolver and single-file build include `assets/trees/v7/`.
-- [ ] Measure Low/Medium/High on the integrated branch at Essex St spawn against the manager's Part D budgets.
-- [ ] Capture requested integrated-browser screenshots and visually review silhouette, leaf alpha, bark, back-light transmission, roots, and winter bare-branch behavior.
-- [ ] Report device/browser and measured GIS inputs versus estimated size/shape.
+The maintainer runs the Windows `.exe` on the Shadow PC at Ultra and Epic, desktop Chrome at High and Medium, and a Low smoke check. The maintainer captures the actual screenshots, performance table, and LOD walk clip. AI 2 supplies `dist/3d/tools/tree_capture_spots.json` and a Playwright script that serves `dist/`, visits each spot, and records `renderer.info.render` plus `TreeRenderer.stats()`. If local headless Chromium is available, SwiftShader screenshots may be attached as correctness-only evidence; never present them as performance numbers. If the game cannot be run, state that plainly.
 
-## Reproduction
+Capture: Essex/Gedney spawn, Chestnut St, and Salem Common; street eye level under canopy; one tree at 5 m, 20 m, and 80 m; aerial common view; summer (`doy` ≈190); winter (`doy` ≈345) with snow. Acceptance also includes a scripted 300 m Essex St walk at Epic, no frame over 33 ms, no visible LOD pop during a 10 s approach, tier budgets, and heap growth ≤150 MB after a 1 km walk.
 
-From the repository root, with the project's Three.js dependency installed:
+## Source facts, estimates, and scope
 
-```sh
-node dist/3d/tools/measure_tree_detail_v7.mjs
-```
+GIS positions and `common_name` are measured source inputs. Botanical interpretation for generic labels, exact height/crown dimensions, branch architecture, realization, and silhouette are estimates. Asset provenance and licenses are recorded in `assets/trees/v7/manifest.json` and `LICENSE.txt`.
 
-Atlas rebuild requires Blender 4.x, Pillow, NumPy, and the offline hero GLBs. The source directory is not committed:
-
-```sh
-blender -b --python dist/3d/tools/bake_tree_atlases_v7.py -- \
-  --source-dir /path/to/offline/hero_models \
-  --output-dir dist/3d/assets/trees/v7
-```
-
-## Provenance and licensing
-
-See `dist/3d/assets/trees/v7/README.md`, `LICENSE.txt`, and `manifest.json`. No downloaded third-party texture pack is used.
+Harvesting, felling, damage, leaf cleanup, inventory, regrowth, persistence, interaction manifests, shrubs, ground cover, water, and weather-system changes remain out of scope until the tree renderer passes review. No hero GLBs, Blender renders, edits to `main.js`, `meshes.js`, `sky.js`, or vendor Three.js files belong in the PR.
