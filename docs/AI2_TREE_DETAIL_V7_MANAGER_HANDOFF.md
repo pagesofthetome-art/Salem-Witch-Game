@@ -12,7 +12,7 @@ The earlier standalone Blender sheet is not art-quality evidence. It was poorly 
 **Contributor lane:** AI 2 — trees and natural-material assets  
 **Current task:** Salem tree runtime renderer, V8 draft  
 **Branch:** `ai/trees-v8`, stacked on `ai/trees-v7` while PR #21 remains open  
-**Pull request:** V7 prototype review [#21](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21); V8 runtime PR to be opened after this handoff commit  
+**Pull requests:** V7 prototype review [#21](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21); V8 runtime draft [#23](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/23)  
 **Base branch:** `claude/eager-bardeen-dom8s4`  
 **Base commit:** `6724f3deef4c593eefb547c8984ef1295a69ffab`  
 **V7 review-fix commit:** `85f61924ae5134efe5629f2e3ea914848fff4dc9`
