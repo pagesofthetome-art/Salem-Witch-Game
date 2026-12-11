@@ -60,7 +60,7 @@ export function groundShader(kind, detail, shared) {
 uniform highp sampler2DArray uGroundArr; uniform vec2 uSlot[${SLOTS}];
 uniform sampler2D uPaveC, uPaveN, uBrickC, uBrickN; uniform float uGroundOn, uPaveT, uBrickT;
 varying vec3 vGW;
-float gPaved = 0.0, gBrick = 0.0;
+float gPaved = 0.0, gBrick = 0.0, gA = 0.0, gIn = 0.0, gBr = 0.0;
 vec3 gAerial = vec3(0.5);
 `;
   // Aerial colour -> albedo: the imagery is exposed bright with a soft tone curve, so expand it
@@ -72,15 +72,16 @@ vec3 gAerial = vec3(0.5);
     float inside = uGroundOn * float(all(equal(uSlot[gs], gc)));
     vec3 guv = vec3((vGW.xz - gc * ${CELL.toFixed(1)} + ${(CELL / 2).toFixed(1)}) / ${CELL.toFixed(1)}, float(gs));
     vec4 g = texture(uGroundArr, guv);
-    gPaved = inside * smoothstep(0.42, 0.62, (g.a * 255.0 - 4.0) / 251.0);
+    gIn = inside; gA = (g.a * 255.0 - 4.0) / 251.0;
+    gPaved = inside * smoothstep(0.42, 0.62, gA);
     vec3 gsr = pow(g.rgb, vec3(1.0 / 2.2));
-    gBrick = gPaved * smoothstep(0.035, 0.08, gsr.r - max(gsr.g, gsr.b));
-    gAerial = 1.2 * pow(g.rgb, vec3(1.6));
-    // brightness against the surrounding ~12 m (four taps) for the gentle road variation
-    vec3 gm = (texture(uGroundArr, guv + vec3(0.023, 0.0, 0.0)).rgb + texture(uGroundArr, guv - vec3(0.023, 0.0, 0.0)).rgb
-             + texture(uGroundArr, guv + vec3(0.0, 0.023, 0.0)).rgb + texture(uGroundArr, guv - vec3(0.0, 0.023, 0.0)).rgb) * 0.25;
-    float lumc = dot(g.rgb, vec3(0.2126, 0.7152, 0.0722)), lumm = dot(gm, vec3(0.2126, 0.7152, 0.0722));
-    gAerialRel = mix(1.0, clamp(lumc / max(lumm, 0.02), 0.82, 1.18), inside);
+    gBr = smoothstep(0.035, 0.08, gsr.r - max(gsr.g, gsr.b));
+    gBrick = gPaved * gBr;
+    gAerial = min(1.2 * pow(g.rgb, vec3(1.6)), vec3(0.62));   // cap: fresh concrete, no glare
+    // Absolute tone against the city's median road colour in these maps (linear luminance 0.383):
+    // fresh black asphalt, grey worn streets and patches, as photographed in 2025.
+    float lumc = dot(g.rgb, vec3(0.2126, 0.7152, 0.0722));
+    gAerialRel = mix(1.0, clamp(pow(lumc / 0.383, 1.3), 0.65, 1.4), inside);
     gAerial *= inside;
   }`;
   const pre = sh => {
@@ -117,11 +118,21 @@ const PAVED_ALBEDO = `
   #endif
 `;
 const ALBEDO = {
-  terrain: PAVED_ALBEDO + `
+  terrain: `
+  // Lawn/paving edge broken up by the grass map itself (tufts over the kerb line), not a smooth fade.
+  #ifdef USE_MAP
+  {
+    float gl = dot(sampledDiffuseColor.rgb, vec3(0.333)), glm = dot(textureLod(map, vMapUv, 9.0).rgb, vec3(0.333));
+    gPaved = gIn * smoothstep(0.4, 0.6, gA + (gl / max(glm, 0.01) - 1.0) * 0.3);
+    gBrick = gPaved * gBr;
+  }
+  #endif
+` + PAVED_ALBEDO + `
   diffuseColor.rgb = mix(diffuseColor.rgb, gAlb / gVc, gPaved);`,
   sidewalk: PAVED_ALBEDO + `
-  // Game sidewalks keep their concrete look unless the aerial shows brick at that spot.
-  diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, gAerialRel, 0.5), gAlb / gVc, gBrick);`,
+  // Sidewalks follow the photo: brick pavers where it is brick, and its concrete or asphalt tone
+  // elsewhere (60 %, so a sidewalk that lands on lawn or road pixels keeps its game look).
+  diffuseColor.rgb = mix(diffuseColor.rgb, gAlb / gVc, max(gBrick, 0.6 * gPaved));`,
   road: `
   diffuseColor.rgb *= gAerialRel;`
 };

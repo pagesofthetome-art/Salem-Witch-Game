@@ -50,7 +50,7 @@ The owner's request: fix the bricks, sidewalks and hills, and make walking aroun
 - Quality cycle Low → Medium → High → Ultra → Low: no errors. Ground maps load only while High/Ultra is on.
 - The single file at Ultra boots with 49 cells and 49 maps loaded and no errors. Snow at night covers the brick correctly.
 
-## Phone and desktop impact
+## Phone and desktop impact (pass 1; pass 2 grows downloads, not GPU memory: the same 7 × 7 array)
 
 - **Low and Medium:** unchanged.
 - **High and Ultra:**
@@ -60,8 +60,56 @@ The owner's request: fix the bricks, sidewalks and hills, and make walking aroun
 - The single file grew from about 20 MB to 30 MB.
 - An on-device check on the S25 at High is still needed.
 
+## Pass 2 — city-wide and more accurate
+
+The owner asked to take this city-wide and make it more accurate; file size was not a concern.
+
+### Coverage
+
+- `tools/aerial_cells.py` now defaults to every cell holding Salem GIS buildings or streets.
+- 320 cells were fetched with no missing tiles. The maps total about 23 MB.
+
+### Classifier (`tools/ground_maps.py`)
+
+Pass 1 was tuned on downtown. City-wide, the leaf-off spring imagery fooled it, so pass 2 adds these tests:
+
+- **Woodland:** bare branches have a low vegetation index too. Large areas of speckled NDVI slightly above the paving level are now ground, not paving.
+- **Dormant grass, leaf litter and bare soil:** yellow-brown pixels (green well above blue) are now ground. Dirt lots and infields count here.
+- **Water:** NDVI below −0.25, plus the lidar's hydro-flattened sea, widened 1 m. The pond and marsh channels at Forest River had shown as teal paving.
+  - Measured: the pond reads NDVI −0.57; building shadows read −0.04 or higher.
+  - A colour-based water test was tried and dropped: it caught blue building shadows downtown.
+- **Built-up prior:** paving fades out 30–50 m from any street or building. Salt marsh, mud flats and woodland clearings stay natural.
+  - Far from streets, only bright, neutral, unvegetated paving at least 2 m wide survives, so the Derby Wharf path stays.
+- **Specks:** isolated paved specks under 60 m², more than 6 m from a building, are removed.
+- **Brick sidewalks:** the speck median is down from 2.25 m to 1.25 m, so a 2 m brick sidewalk keeps its own colour.
+- **Highlights:** shadow relighting is capped at 3×, and colours are clipped.
+
+### Shader (`dist/3d/ground.js`)
+
+- **Roads:** absolute tone against the city's median road colour in the maps (linear luminance 0.383, measured from 12,157 centreline samples), ±35 %. Fresh black and worn grey streets now differ from street to street. This replaces the 4-tap local contrast, so there are 4 fewer texture taps.
+- **Sidewalks:** they follow the photo — brick pavers where it is brick, and 60 % of its concrete or asphalt tone elsewhere.
+- **Lawn edges:** the paved/lawn threshold is broken up by the grass map's own detail, giving tufts over the edge instead of a smooth fade.
+- **Albedo cap:** photo albedo is capped at 0.62, so bright concrete does not glare.
+
+### Terrain
+
+- Re-levelled with the city-wide maps: 650,404 nodes changed, mean 0.27 m. Paved frontage is set flush everywhere, not only downtown.
+
+### Checks (pass 2)
+
+- **Infrared/colour masks** compared before and after on downtown, Forest River marsh, Derby Wharf, a woods and ballfield cell, and a residential cell.
+- **Street-level views with the aerial ground off and on** at 14 points across the city:
+  - Residential streets keep their lawns.
+  - Canal St frontage, the Highland Ave plazas and the commercial lots become paving.
+  - Marsh and ponds are no longer paved.
+- **Downtown regression:** the 8 points from pass 1 are unchanged apart from tufted lawn edges.
+- **Quality cycle:** Low → Ultra with no errors.
+- **Single file at Ultra:** boots with 49 maps loaded and no errors. It is now about 50 MB.
+
 ## Open
 
-- Paving edges follow the 0.5 m map, so some lawn edges are soft blotches.
-- The aerial maps cover only the 81-cell core; outside it the old lawn shows.
+- Paving edges follow the 0.5 m map.
+- Sand (beaches, the Forest River shore) and synthetic turf render as paving in their photo colour.
+- Running tracks can read as brick pavers.
 - No kerb or step is generated at paved-frontage edges.
+- Pre-existing: the lidar holds a −1.25 m hollow at the Derby Wharf area (x ≈ 796, z ≈ −117 to −160). It is not marked as water, so it renders as a grass bowl. It is not changed by this work.
