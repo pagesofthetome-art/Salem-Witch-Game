@@ -10,6 +10,12 @@
 - `trees.js` was read, then run inside the current game in an isolated copy, with the `trees.js` file swapped and nothing else changed. Branch `claude/eager-bardeen-dom8s4`, headless Chromium, default Essex/Gedney spawn, each quality level loaded until the cells stopped changing.
 - The GLBs and tools were read, not run.
 
+> **Update, same day:** the owner wants to **keep the hero quality** and have the renderer carry it. Cards are acceptable only if exceptionally well done. `TREE_RENDERING_PLAN_2026-12-11.md` replaces B2 and Part F items 2–3:
+> - the maintainer builds instanced runtime LOD, worker builds and impostors;
+> - you supply each detail level through a small contract, plus leaf-card atlases **baked from your hero leaf geometry**.
+>
+> The budgets in Part D are superseded by that plan's numbers for Ultra/High. B1, B3–B5, Part C and Part E still stand.
+
 ## Verdict
 
 V6 cannot go into the game.
