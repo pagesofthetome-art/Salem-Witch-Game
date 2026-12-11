@@ -1,0 +1,281 @@
+{
+  "assetSet": "Salem Tree Detail V7",
+  "license": "CC0-1.0 for V7 raster outputs; see LICENSE.txt",
+  "generated": "2026-12-11",
+  "rendererContract": "dist/3d/tree-detail-v7.js",
+  "gpuMemoryEstimate": {
+    "rgbaBaseTexelsMiB": 30.5,
+    "withFullMipChainMiB": 40.7,
+    "method": "sum of uncompressed RGBA8 texture dimensions; excludes runtime objects, driver alignment, render targets, and scene meshes"
+  },
+  "familySources": {
+    "palmate": {
+      "type": "hero-mesh render",
+      "source": "Sugar Maple (offline project hero GLB)"
+    },
+    "lobed": {
+      "type": "hero-mesh render",
+      "source": "London Plane (offline project hero GLB)"
+    },
+    "oval": {
+      "type": "hero-mesh render",
+      "source": "Callery Pear (offline project hero GLB)"
+    },
+    "compound": {
+      "type": "original procedural card art"
+    },
+    "heart": {
+      "type": "original procedural card art"
+    },
+    "needle": {
+      "type": "original procedural card art"
+    },
+    "fan": {
+      "type": "original procedural card art"
+    },
+    "narrow": {
+      "type": "original procedural card art"
+    }
+  },
+  "impostorSources": {
+    "broad-maple": "Sugar Maple (offline project hero GLB)",
+    "red-maple": "Red Maple (offline project hero GLB)",
+    "norway-maple": "Norway Maple (offline project hero GLB)",
+    "london-plane": "London Plane (offline project hero GLB)",
+    "callery-pear": "Callery Pear (offline project hero GLB)"
+  },
+  "files": [
+    {
+      "path": "atlas/compound-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 608195,
+      "sha256": "e6e6c799ebb37a34621bc40f94ee00480a97a30077bb2a5957fb3a3f87ceacd9"
+    },
+    {
+      "path": "atlas/compound-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 340462,
+      "sha256": "40d557375e5f71474579ddc37a4bc2d7bbca334cfa441dfa8a445e67a0a608a2"
+    },
+    {
+      "path": "atlas/compound-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 95748,
+      "sha256": "3e1721ad81701337684baaccc118a41b9c5a63805635a15da972128787a45ff8"
+    },
+    {
+      "path": "atlas/fan-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 355260,
+      "sha256": "e8be8410bd39c7729e7c081bf8dc13ee854a51ac78788bc9b8db75d8302678de"
+    },
+    {
+      "path": "atlas/fan-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 171625,
+      "sha256": "143fa72f5aea4f77208b24aab9f04e31e14927da4ab0c18edad164368edae879"
+    },
+    {
+      "path": "atlas/fan-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 40546,
+      "sha256": "cb338d00abf86f22348e151dd841d85ab38e78f06edbfe11fd249a29de1555af"
+    },
+    {
+      "path": "atlas/heart-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 423255,
+      "sha256": "c2bf79a456503a9d4709f1f54b5577f7bc07ec286b0b25bbd339618bb47bdeb9"
+    },
+    {
+      "path": "atlas/heart-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 221299,
+      "sha256": "e3ba9d1e278956021715dd8cf2bb58b2adb6669cae0d74766ccc63b98ed2ca67"
+    },
+    {
+      "path": "atlas/heart-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 55550,
+      "sha256": "b02ff270bf6d4308bd68d0b1323df9cf9749a7a265253515b9390c66fca1f74f"
+    },
+    {
+      "path": "atlas/lobed-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 488036,
+      "sha256": "5c998aa5aa4d51f4669f8146339ca2424d25b2a604ee833b223019e2dc501a95"
+    },
+    {
+      "path": "atlas/lobed-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 291665,
+      "sha256": "4ff7af9baff27fe72a82add808c797164885fa0c8d6bf529e3d29bdce204703b"
+    },
+    {
+      "path": "atlas/lobed-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 51822,
+      "sha256": "76cf407fe8d7dcff460b6178ff4cd5ddcfdca8bab23eeb223a390c6982a53f7c"
+    },
+    {
+      "path": "atlas/narrow-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 447715,
+      "sha256": "7ca4bf416d014e3392970cf51934dded1aaa2e0e58558885c06845ada3b328c6"
+    },
+    {
+      "path": "atlas/narrow-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 232620,
+      "sha256": "4c5a5d4c821273e1f5500ba80ae296136cc9b006b5ec82d9db683a971c1eec68"
+    },
+    {
+      "path": "atlas/narrow-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 58323,
+      "sha256": "7f86a7ae7754dc36ee8be011ce354aae98376565d66c8928f1bba8f7d21460ee"
+    },
+    {
+      "path": "atlas/needle-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 563968,
+      "sha256": "75b22eeedd434a8f95ff50b59d220e358ee5df395a7b8e32251dc0c1d825306f"
+    },
+    {
+      "path": "atlas/needle-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 335575,
+      "sha256": "a9f38f7e090c9e466d0219c8ca71fb9ac5ec258f4c98022f45bd5fff47ce30a8"
+    },
+    {
+      "path": "atlas/needle-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 91286,
+      "sha256": "3f1595539990d2b58fc5f661eef6ba5f17f5cf7ec599b25077b323cb98032310"
+    },
+    {
+      "path": "atlas/oval-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 173860,
+      "sha256": "6e047bce1988d0d1fb5655622acc6f664127668504f8281e3e2cb2bc2650c5dc"
+    },
+    {
+      "path": "atlas/oval-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 103459,
+      "sha256": "8caf0a52ff7f8893d51e639c938d587c87cf9b1a352842b8e5e5d2e722beaaf6"
+    },
+    {
+      "path": "atlas/oval-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 27654,
+      "sha256": "1cd324df8a4cbe54657cc27be4bd1336f6110c267f0ab9483a5258f79e49344b"
+    },
+    {
+      "path": "atlas/palmate-color.png",
+      "width": 768,
+      "height": 768,
+      "mode": "RGBA",
+      "bytes": 424780,
+      "sha256": "0f763db67dafaa1bcaed01d94977b8a4342ecb4fad66b7d97ff8255eb7173bb0"
+    },
+    {
+      "path": "atlas/palmate-normal.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "bytes": 255097,
+      "sha256": "8bd8ee3c27f4a2fd9b0702c13f069529fa0f7837ea65ed5958e83f8b5cb2b824"
+    },
+    {
+      "path": "atlas/palmate-transmission.png",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 49658,
+      "sha256": "efd945b9c54bf0074f43b0353145ab4e695cfa151fa3abfcea3b8e59515efc28"
+    },
+    {
+      "path": "impostors/broad-maple-8view.png",
+      "width": 512,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 135045,
+      "sha256": "c15f588da4af0ccc829081aba09adacdffefec2234859b7f72ee4f77e5a5fa40"
+    },
+    {
+      "path": "impostors/callery-pear-8view.png",
+      "width": 512,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 67755,
+      "sha256": "3089bca946fb4788a817545425e288a9bf65283c7de39102582ddad993318155"
+    },
+    {
+      "path": "impostors/london-plane-8view.png",
+      "width": 512,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 65771,
+      "sha256": "065922aafa3f4aba327bee56e6fd199360acc60387e6b59cfc49483262b044aa"
+    },
+    {
+      "path": "impostors/norway-maple-8view.png",
+      "width": 512,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 74901,
+      "sha256": "22b9201e472632a42805695fac3dd44b828b8cab3087f1d7030c8d66bd25a26e"
+    },
+    {
+      "path": "impostors/red-maple-8view.png",
+      "width": 512,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 52029,
+      "sha256": "8590b36f7de0ba4f78a7aaa062964f91a42074599126494f237a71bb56f98117"
+    }
+  ]
+}
