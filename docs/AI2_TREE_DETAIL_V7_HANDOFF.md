@@ -1,5 +1,7 @@
 # AI 2 — Salem Tree Detail V7 Handoff
 
+> **Workflow update:** this file is the V7 prototype record. The desktop-first V8 renderer draft, Shadow PC staging workflow, current measurements, bridge contract, and remaining review gates are in [`AI2_TREE_RENDERER_V8_HANDOFF.md`](AI2_TREE_RENDERER_V8_HANDOFF.md). The V8 handoff supersedes any older T8 status in this file.
+
 Date: 2026-12-11  
 Branch: `ai/trees-v7`  
 Pull request: [#21](https://github.com/pagesofthetome-art/Salem-Witch-Game/pull/21)  
@@ -19,7 +21,9 @@ The manager's new target is desktop-first. The Windows Electron build on the own
 - **R4 — full catalogue measurement:** `tools/measure_tree_detail_v7.mjs` visits every species × variant × detail level, checks index type and bounds, and reports unique keys, geometry bytes, cache peak, and maxima.
 - **R5 — far geometry clarification:** the current far prototype is a plain two-triangle plane. It is not yet camera-facing and has no impostor frame-selection shader. Those belong to T8's runtime renderer.
 
-## Prototype measurements
+## Historical V7 R1–R5 prototype measurements
+
+The three-level values below are the initial R1–R5 review snapshot. The current four-level (hero/near/mid/far) exhaustive measurement is recorded in the V8 handoff.
 
 These are code-level prototype measurements, not `renderer.info` scene data or Shadow PC profiling. The checked command visited 45 species × 15 variants × 3 levels (2,025 requests), resolving all 45 species labels. Shared geometry reduced the catalogue to 495 unique cache keys.
 
@@ -45,7 +49,9 @@ Starting limits for tree system only; maintainer measures at Essex/Gedney spawn 
 
 Per-prototype ceilings: hero ≤150k triangles (max 3 nearby; Epic max 4); near ≤15k on Medium/High and ≤40k on Ultra/Epic; mid ≤2k on Medium/High and ≤5k on Ultra/Epic; far impostor 2 triangles. Keep tier thresholds and cache caps together in `TREE_TIERS` in `treeRender.js`, not scattered literals. Medium/High do not use hero geometry.
 
-## T8 runtime renderer assignment
+## T8 runtime renderer assignment — draft now exists
+
+The first modular implementation is now in `dist/3d/treeRender.js` on the stacked `ai/trees-v8` lane, with `tree-worker.js`, capture spots, and Playwright instrumentation. It is not integrated into the game scene yet. The maintainer owns the `main.js`/`meshes.js` hook and the Shadow PC captures. Review the V8 handoff for what is implemented versus what still needs real renderer proof.
 
 Implement `dist/3d/treeRender.js` as `TreeRenderer({ scene, sky, tier, H })` with `addCell`, `removeCell`, `update`, `setTier`, `stats`, and `dispose`. Low must not use this renderer. The maintainer supplies the integration hook and actual tier.
 

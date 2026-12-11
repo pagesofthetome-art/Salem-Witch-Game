@@ -1,0 +1,48 @@
+{
+  "schema": "salem-tree-capture-spots-v1",
+  "coordinateSystem": "Salem local meters; +X east, +Z south",
+  "runtimeBridge": "window.__salemTreeCapture",
+  "spots": [
+    {
+      "id": "essex-gedney-spawn",
+      "label": "Essex Street / Gedney Street spawn",
+      "anchor": { "kind": "recommended-spawn" },
+      "views": [
+        { "id": "under-canopy", "camera": "street-eye-level", "treeDistanceMeters": 5 },
+        { "id": "street-context", "camera": "street-eye-level", "treeDistanceMeters": 20 },
+        { "id": "block-context", "camera": "street-eye-level", "treeDistanceMeters": 80 }
+      ]
+    },
+    {
+      "id": "chestnut-street",
+      "label": "Chestnut Street canopy",
+      "anchor": { "kind": "street-name", "name": "Chestnut St" },
+      "views": [
+        { "id": "under-canopy", "camera": "street-eye-level", "treeDistanceMeters": 5 },
+        { "id": "street-context", "camera": "street-eye-level", "treeDistanceMeters": 20 },
+        { "id": "block-context", "camera": "street-eye-level", "treeDistanceMeters": 80 }
+      ]
+    },
+    {
+      "id": "salem-common",
+      "label": "Salem Common tree cluster",
+      "anchor": { "kind": "place-name", "name": "Salem Common" },
+      "views": [
+        { "id": "park-eye-level", "camera": "street-eye-level", "treeDistanceMeters": 5 },
+        { "id": "park-context", "camera": "street-eye-level", "treeDistanceMeters": 80 },
+        { "id": "aerial-canopy", "camera": "aerial", "cameraHeightMeters": 35, "pitchDegrees": -68 }
+      ]
+    }
+  ],
+  "seasons": [
+    { "id": "summer", "doy": 190, "snow": 0 },
+    { "id": "winter-snow", "doy": 345, "snow": 0.65 }
+  ],
+  "bridgeContract": {
+    "gotoSpot": "async (spot, view) => void; resolve named anchors against loaded Salem GIS cells and aim at the nearest suitable tree",
+    "setSeason": "async ({doy, snow}) => void; set the game's calendar/weather deterministically for visual review",
+    "renderer": "THREE.WebGLRenderer instance, used only to read renderer.info.render",
+    "treeRenderer": "TreeRenderer instance, used to read treeRenderer.stats()",
+    "walk": "async ({distanceMeters, direction, durationSeconds}) => void; optional, for the Epic 300 m walk capture"
+  }
+}
